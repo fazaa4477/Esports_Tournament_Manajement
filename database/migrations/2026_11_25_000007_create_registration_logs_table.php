@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('registration_logs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('registration_id')->constrained('registrations')->cascadeOnDelete();
+            $table->foreignId('registration_id')->constrained('registrations')->restrictOnDelete();
             $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('old_status')->nullable();
             $table->string('new_status');

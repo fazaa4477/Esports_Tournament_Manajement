@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('registrations', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('team_id')->constrained('teams')->cascadeOnDelete();
-            $table->foreignId('tournament_id')->constrained('tournaments')->cascadeOnDelete();
+            $table->foreignId('team_id')->unique()->constrained('teams')->restrictOnDelete();
+            $table->foreignId('tournament_id')->constrained('tournaments')->restrictOnDelete();
             $table->string('invoice_code')->unique();
             $table->decimal('amount_paid', 12, 2)->default(0);
             $table->string('proof_path')->nullable();

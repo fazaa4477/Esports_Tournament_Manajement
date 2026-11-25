@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('tournaments', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('organizer_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('organizer_id')->constrained('users')->restrictOnDelete();
             $table->foreignId('game_id')->constrained('games')->cascadeOnDelete();
             $table->string('title');
             $table->string('slug')->unique();
