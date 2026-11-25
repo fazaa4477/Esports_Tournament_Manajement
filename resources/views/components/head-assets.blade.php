@@ -15,21 +15,21 @@
                     },
                     colors: {
                         navy: {
-                            dark: '#0A1020',
-                            DEFAULT: '#0A1020',
-                            secondary: '#111C32',
-                            card: '#17243A',
-                            border: '#1E2D4A',
+                            deep: '#0A192F',
+                            DEFAULT: '#0A192F',
+                            secondary: '#0F2A56',
+                            card: '#112240',
+                            border: '#1E3A8A',
                         },
                         brand: {
                             blue: '#1769AA',
                             electric: '#3B82F6',
                             cyan: '#38BDF8',
                         },
-                        surface: {
-                            dark: '#0A1020',
-                            card: '#17243A',
+                        slate: {
                             light: '#F1F5F9',
+                            dark: '#111827',
+                            muted: '#64748B',
                         },
                     },
                 },
@@ -38,8 +38,8 @@
     </script>
     <style>
         body {
-            background-color: #0A1020;
-            color: #F8FAFC;
+            background-color: #F1F5F9;
+            color: #111827;
             font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
             -webkit-font-smoothing: antialiased;
         }
@@ -50,16 +50,9 @@
             transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
         }
         .mt-card-hover:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 12px 30px -10px rgba(10, 16, 32, 0.5), 0 0 20px -5px rgba(59, 130, 246, 0.15);
+            transform: translateY(-4px);
+            box-shadow: 0 16px 32px -8px rgba(10, 25, 47, 0.08), 0 4px 12px -2px rgba(23, 105, 170, 0.06);
             border-color: #3B82F6;
-        }
-        .esports-glow {
-            box-shadow: 0 0 25px -5px rgba(56, 189, 248, 0.25);
-        }
-        .esports-border-glow:hover {
-            border-color: #38BDF8;
-            box-shadow: 0 0 15px -3px rgba(56, 189, 248, 0.3);
         }
         @media (prefers-reduced-motion: reduce) {
             .mt-transition,

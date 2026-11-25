@@ -1,133 +1,138 @@
-@props(['tournament'])
+@props(['tournament', 'featured' => false])
 
 @php
     $statusClasses = match($tournament->status) {
-        'open' => 'bg-emerald-950/80 text-emerald-400 border-emerald-500/40',
-        'ongoing' => 'bg-blue-950/80 text-blue-400 border-blue-500/40',
-        'closed' => 'bg-slate-800 text-slate-300 border-slate-600',
-        'finished' => 'bg-purple-950/80 text-purple-300 border-purple-500/40',
-        default => 'bg-slate-800 text-slate-400 border-slate-700',
+        'open' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'ongoing' => 'bg-blue-50 text-blue-700 border-blue-200',
+        'closed' => 'bg-slate-100 text-slate-700 border-slate-200',
+        'finished' => 'bg-purple-50 text-purple-700 border-purple-200',
+        default => 'bg-slate-100 text-slate-700 border-slate-200',
     };
 
     $statusLabel = match($tournament->status) {
-        'open' => 'Pendaftaran Dibuka',
-        'ongoing' => 'Sedang Berlangsung',
-        'closed' => 'Pendaftaran Ditutup',
-        'finished' => 'Turnamen Selesai',
-        default => ucfirst($tournament->status),
+        'open' => 'OPEN',
+        'ongoing' => 'ONGOING',
+        'closed' => 'CLOSED',
+        'finished' => 'FINISHED',
+        default => strtoupper($tournament->status),
     };
 
-    $gameScoringBadge = match($tournament->game?->scoring_type) {
-        'bracket' => ['label' => 'Single Elimination', 'color' => 'bg-[#1769AA]/40 text-[#38BDF8] border-[#38BDF8]/30', 'icon' => 'swords'],
-        'points' => ['label' => 'Point System', 'color' => 'bg-amber-950/40 text-amber-300 border-amber-500/30', 'icon' => 'target'],
-        default => ['label' => 'Esports', 'color' => 'bg-slate-800 text-slate-300 border-slate-700', 'icon' => 'trophy'],
-    };
+    $isBracket = $tournament->game?->scoring_type === 'bracket';
+    $scoringBadge = $isBracket
+        ? ['label' => 'BRACKET', 'class' => 'bg-[#1769AA]/10 text-[#1769AA] border-[#1769AA]/20']
+        : ['label' => 'POINTS', 'class' => 'bg-amber-50 text-amber-700 border-amber-200'];
+
+    $gameLogos = [
+        'mobile-legends-bang-bang' => 'images/games/mlbb.jpg',
+        'valorant' => 'images/games/valorant.jpg',
+        'free-fire' => 'images/games/freefire.jpg',
+        'pubg-mobile' => 'images/games/pubgm.jpg',
+    ];
+    $gameLogo = $tournament->game ? ($gameLogos[$tournament->game->slug] ?? null) : null;
 
     $filledSlots = max(0, $tournament->max_slots - $tournament->remaining_slots);
     $percentage = $tournament->max_slots > 0 ? min(100, round(($filledSlots / $tournament->max_slots) * 100)) : 0;
 @endphp
 
-<div class="mt-card-hover group relative flex flex-col rounded-2xl border border-[#1E2D4A] bg-[#17243A] overflow-hidden shadow-xl">
-    <!-- Card Media / Poster Banner -->
-    <div class="relative h-48 w-full bg-[#111C32] overflow-hidden flex items-center justify-center">
+<div class="mt-card-hover group relative flex flex-col rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm {{ $featured ? 'ring-2 ring-[#1769AA]/30' : '' }}">
+    <!-- Poster / Visual Thumbnail (Similar to Golrox item artwork) -->
+    <div class="relative h-44 w-full bg-slate-900 overflow-hidden flex items-center justify-center">
         @if ($tournament->poster_path && file_exists(public_path('storage/' . $tournament->poster_path)))
             <img src="{{ asset('storage/' . $tournament->poster_path) }}"
                  alt="{{ $tournament->title }}"
                  class="h-full w-full object-cover group-hover:scale-105 mt-transition">
         @else
-            <!-- Geometric Esports Arena Graphic Banner -->
-            <div class="absolute inset-0 bg-gradient-to-br from-[#111C32] via-[#17243A] to-[#0A1020] opacity-90"></div>
-            <div class="absolute inset-0 bg-[radial-gradient(#38BDF8_1px,transparent_1px)] [background-size:16px_16px] opacity-10"></div>
+            <!-- Modern Visual Esports Arena Graphic Fallback -->
+            <div class="absolute inset-0 bg-gradient-to-br from-[#0A192F] via-[#0F2A56] to-[#1769AA]"></div>
             <div class="relative z-10 flex flex-col items-center justify-center text-center p-4">
-                <div class="h-12 w-12 rounded-xl bg-[#1769AA]/20 border border-[#38BDF8]/30 flex items-center justify-center text-[#38BDF8] mb-2 shadow-inner">
-                    <i data-lucide="{{ $gameScoringBadge['icon'] }}" class="w-6 h-6"></i>
-                </div>
-                <span class="text-xs font-black uppercase tracking-wider text-[#F8FAFC]">
+                @if ($gameLogo && file_exists(public_path($gameLogo)))
+                    <div class="h-12 w-12 rounded-xl overflow-hidden mb-2 shadow-md border border-white/20">
+                        <img src="{{ asset($gameLogo) }}" alt="{{ $tournament->game?->name }}" class="w-full h-full object-cover">
+                    </div>
+                @else
+                    <span class="text-3xl mb-1.5 filter drop-shadow">
+                        {{ $isBracket ? '⚔️' : '🔥' }}
+                    </span>
+                @endif
+                <span class="text-xs font-black uppercase tracking-wider text-white">
                     {{ $tournament->game?->name ?? 'Esports Competition' }}
+                </span>
+                <span class="text-[10px] text-[#38BDF8] font-bold">
+                    Format: {{ $tournament->game?->team_size ?? 5 }} Pemain
                 </span>
             </div>
         @endif
 
-        <!-- Floating Status Badge -->
-        <div class="absolute top-3 left-3 z-20">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase tracking-wider border {{ $statusClasses }} shadow-md">
-                <span class="w-1.5 h-1.5 rounded-full {{ $tournament->status === 'open' ? 'bg-emerald-400 animate-ping' : 'bg-current' }}"></span>
+        <!-- Status Badges Overlay (Golrox tag style) -->
+        <div class="absolute bottom-3 left-3 z-20 flex items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider border {{ $statusClasses }} shadow-sm backdrop-blur-md">
                 {{ $statusLabel }}
             </span>
-        </div>
-
-        <!-- Format Badge -->
-        <div class="absolute top-3 right-3 z-20">
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border {{ $gameScoringBadge['color'] }} backdrop-blur-sm">
-                <i data-lucide="{{ $gameScoringBadge['icon'] }}" class="w-3 h-3"></i>
-                {{ $gameScoringBadge['label'] }}
+            <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider border {{ $scoringBadge['class'] }} bg-white shadow-sm">
+                {{ $scoringBadge['label'] }}
             </span>
         </div>
     </div>
 
-    <!-- Card Content -->
-    <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+    <!-- Content Area (Golrox clean card composition) -->
+    <div class="p-4 flex-1 flex flex-col justify-between space-y-3.5">
         <div>
-            <!-- Game & Organizer Label -->
-            <div class="flex items-center justify-between text-xs text-[#94A3B8] mb-1.5">
-                <span class="font-bold text-[#38BDF8] flex items-center gap-1 truncate max-w-[150px]">
-                    <i data-lucide="gamepad-2" class="w-3.5 h-3.5 shrink-0"></i>
+            <!-- Game Label & Start Date -->
+            <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+                <span class="font-bold text-[#1769AA] truncate max-w-[160px]">
                     {{ $tournament->game?->name ?? 'Game' }}
                 </span>
-                <span class="text-[11px] text-[#94A3B8]">
+                <span class="text-[11px] font-medium text-slate-400">
                     {{ $tournament->start_date ? $tournament->start_date->format('d M Y') : 'TBA' }}
                 </span>
             </div>
 
             <!-- Tournament Title -->
-            <h3 class="text-base font-extrabold text-[#F8FAFC] group-hover:text-[#38BDF8] mt-transition line-clamp-2 leading-snug">
+            <h3 class="text-sm font-extrabold text-[#111827] group-hover:text-[#1769AA] mt-transition line-clamp-2 leading-snug">
                 <a href="{{ route('tournaments.show', $tournament->slug) }}">
                     {{ $tournament->title }}
                 </a>
             </h3>
         </div>
 
-        <!-- Metrics Grid -->
-        <div class="pt-3 border-t border-[#1E2D4A] grid grid-cols-2 gap-3 text-xs">
-            <!-- Prize Pool -->
-            <div class="bg-[#111C32] p-2.5 rounded-xl border border-[#1E2D4A]/60">
-                <span class="text-[10px] uppercase font-bold text-[#94A3B8] block">Prize Pool</span>
-                <span class="text-sm font-extrabold text-amber-400 font-mono">
+        <!-- Metric Details -->
+        <div class="pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
+            <div>
+                <span class="text-[10px] font-bold uppercase text-slate-400 block">Prize Pool</span>
+                <span class="text-xs font-black text-amber-600 font-mono">
                     Rp {{ number_format($tournament->prize_pool, 0, ',', '.') }}
                 </span>
             </div>
-
-            <!-- Entry Fee -->
-            <div class="bg-[#111C32] p-2.5 rounded-xl border border-[#1E2D4A]/60">
-                <span class="text-[10px] uppercase font-bold text-[#94A3B8] block">Biaya Registrasi</span>
-                <span class="text-sm font-extrabold {{ $tournament->entry_fee > 0 ? 'text-[#F8FAFC]' : 'text-emerald-400' }} font-mono">
+            <div class="text-right">
+                <span class="text-[10px] font-bold uppercase text-slate-400 block">Biaya Daftar</span>
+                <span class="text-xs font-black {{ $tournament->entry_fee > 0 ? 'text-[#111827]' : 'text-emerald-600' }} font-mono">
                     {{ $tournament->entry_fee > 0 ? 'Rp ' . number_format($tournament->entry_fee, 0, ',', '.') : 'GRATIS' }}
                 </span>
             </div>
         </div>
 
-        <!-- Slot Progress Indicator -->
-        <div class="space-y-1.5">
-            <div class="flex justify-between text-[11px] font-bold text-[#94A3B8]">
-                <span>Sisa Slot</span>
-                <span class="text-[#F8FAFC] font-mono">
-                    <strong class="{{ $tournament->remaining_slots <= 2 ? 'text-rose-400' : 'text-[#38BDF8]' }}">
+        <!-- Slot Bar (Clean & informative) -->
+        <div class="space-y-1">
+            <div class="flex justify-between text-[10px] font-bold text-slate-500">
+                <span>Slot Tersedia</span>
+                <span class="text-[#111827] font-mono">
+                    <strong class="{{ $tournament->remaining_slots <= 2 ? 'text-rose-600' : 'text-[#1769AA]' }}">
                         {{ $tournament->remaining_slots }}
                     </strong> / {{ $tournament->max_slots }} Tim
                 </span>
             </div>
-            <div class="w-full h-2 rounded-full bg-[#111C32] overflow-hidden">
-                <div class="h-full bg-gradient-to-r from-[#1769AA] to-[#38BDF8] rounded-full mt-transition"
+            <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-[#1769AA] to-[#3B82F6] rounded-full"
                      style="width: {{ $percentage }}%"></div>
             </div>
         </div>
 
-        <!-- CTA Action Button -->
-        <div class="pt-2">
+        <!-- Detail / Action Button (Golrox clean button style) -->
+        <div class="pt-1">
             <a href="{{ route('tournaments.show', $tournament->slug) }}"
-               class="mt-transition w-full flex items-center justify-center gap-2 rounded-xl bg-[#111C32] group-hover:bg-[#1769AA] border border-[#1E2D4A] group-hover:border-[#38BDF8] py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#F8FAFC] shadow-sm">
+               class="mt-transition w-full flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-[#1769AA] hover:border-[#1769AA] hover:text-white py-2 text-xs font-bold text-slate-700">
                 <span>Detail Turnamen</span>
-                <i data-lucide="arrow-right" class="w-3.5 h-3.5 group-hover:translate-x-1 mt-transition"></i>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </a>
         </div>
     </div>

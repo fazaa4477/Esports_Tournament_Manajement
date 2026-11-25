@@ -12,79 +12,79 @@
                     @php
                         $reg = $team->registration;
                         $statusBadge = match($reg?->status) {
-                            'verified' => ['text' => 'Terverifikasi', 'class' => 'bg-emerald-950/80 text-emerald-400 border-emerald-500/40'],
-                            'pending' => ['text' => 'Menunggu Verifikasi', 'class' => 'bg-amber-950/80 text-amber-300 border-amber-500/40'],
-                            'rejected' => ['text' => 'Pembayaran Ditolak', 'class' => 'bg-rose-950/80 text-rose-300 border-rose-500/40'],
-                            default => ['text' => 'Belum Bayar', 'class' => 'bg-slate-800 text-slate-300 border-slate-600'],
+                            'verified' => ['text' => 'Terverifikasi', 'class' => 'bg-emerald-50 text-emerald-700 border-emerald-200'],
+                            'pending' => ['text' => 'Menunggu Verifikasi', 'class' => 'bg-amber-50 text-amber-700 border-amber-200'],
+                            'rejected' => ['text' => 'Ditolak', 'class' => 'bg-rose-50 text-rose-700 border-rose-200'],
+                            default => ['text' => 'Belum Bayar', 'class' => 'bg-slate-100 text-slate-700 border-slate-200'],
                         };
                     @endphp
-                    <div class="rounded-2xl border border-[#1E2D4A] bg-[#17243A] p-6 shadow-xl flex flex-col justify-between space-y-4">
+                    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col justify-between space-y-4">
                         <div>
                             <div class="flex items-start justify-between gap-3">
                                 <div>
-                                    <span class="text-[10px] font-black uppercase tracking-wider text-[#38BDF8]">
+                                    <span class="text-[10px] font-black uppercase tracking-wider text-[#1769AA]">
                                         {{ $team->tournament?->game?->name ?? 'Esports Game' }}
                                     </span>
-                                    <h3 class="text-lg font-black uppercase text-[#F8FAFC]">
-                                        {{ $team->name }} <span class="text-[#38BDF8] font-mono">[{{ $team->tag }}]</span>
+                                    <h3 class="text-base sm:text-lg font-black uppercase text-[#111827]">
+                                        {{ $team->name }} <span class="text-[#1769AA] font-mono">[{{ $team->tag }}]</span>
                                     </h3>
-                                    <p class="text-xs text-[#94A3B8] mt-0.5">
-                                        Turnamen: <strong class="text-[#F8FAFC]">{{ $team->tournament?->title }}</strong>
+                                    <p class="text-xs text-slate-500 mt-0.5">
+                                        Turnamen: <strong class="text-[#111827]">{{ $team->tournament?->title }}</strong>
                                     </p>
                                 </div>
-                                <span class="px-2.5 py-1 rounded text-[10px] font-extrabold uppercase border {{ $statusBadge['class'] }}">
+                                <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase border {{ $statusBadge['class'] }}">
                                     {{ $statusBadge['text'] }}
                                 </span>
                             </div>
 
-                            <!-- Team Details -->
-                            <div class="mt-4 p-3.5 rounded-xl bg-[#111C32] border border-[#1E2D4A] text-xs space-y-2">
+                            <!-- Team Details Box -->
+                            <div class="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
                                 <div class="flex justify-between">
-                                    <span class="text-[#94A3B8]">Kontak Captain:</span>
-                                    <span class="font-bold text-[#F8FAFC]">{{ $team->contact_phone }}</span>
+                                    <span class="text-slate-500">Kontak WhatsApp:</span>
+                                    <span class="font-bold text-[#111827]">{{ $team->contact_phone }}</span>
                                 </div>
                                 <div class="flex justify-between">
-                                    <span class="text-[#94A3B8]">Kode Invoice:</span>
-                                    <span class="font-mono font-bold text-[#38BDF8]">{{ $reg?->invoice_code ?? '-' }}</span>
+                                    <span class="text-slate-500">Kode Invoice:</span>
+                                    <span class="font-mono font-bold text-[#1769AA]">{{ $reg?->invoice_code ?? '-' }}</span>
                                 </div>
-                                <div class="pt-2 border-t border-[#1E2D4A]">
-                                    <span class="text-[#94A3B8] block mb-1">Roster Pemain:</span>
-                                    <p class="text-[#F8FAFC] font-mono whitespace-pre-line text-[11px] bg-[#0A1020] p-2 rounded border border-[#1E2D4A]">{{ $team->roster }}</p>
+                                <div class="pt-2 border-t border-slate-200">
+                                    <span class="text-slate-500 block mb-1">Roster Skuad:</span>
+                                    <p class="text-slate-800 font-mono whitespace-pre-line text-[11px] bg-white p-2.5 rounded-lg border border-slate-200">{{ $team->roster }}</p>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Action Links -->
-                        <div class="pt-2 flex items-center justify-between border-t border-[#1E2D4A] text-xs">
+                        <div class="pt-2 flex items-center justify-between border-t border-slate-100 text-xs">
                             <a href="{{ route('tournaments.show', $team->tournament?->slug ?? '#') }}"
-                               class="font-bold text-[#38BDF8] hover:underline flex items-center gap-1">
+                               class="font-bold text-[#1769AA] hover:underline flex items-center gap-1">
                                 <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                                <span>Lihat Turnamen</span>
+                                <span>Lihat Halaman Turnamen</span>
                             </a>
                             <a href="{{ route('captain.payments') }}"
-                               class="inline-flex items-center gap-1.5 rounded-lg bg-[#111C32] hover:bg-[#1769AA] px-3 py-1.5 text-xs font-bold text-[#F8FAFC] border border-[#1E2D4A] mt-transition">
+                               class="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 hover:bg-[#1769AA] hover:text-white px-3 py-1.5 text-xs font-bold text-slate-700 mt-transition">
                                 <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
-                                <span>Status Bayar</span>
+                                <span>Lihat Invoice</span>
                             </a>
                         </div>
                     </div>
                 @endforeach
             </div>
         @else
-            <!-- Empty State -->
-            <div class="rounded-2xl border border-dashed border-[#1E2D4A] bg-[#17243A]/60 p-12 text-center max-w-lg mx-auto">
-                <div class="h-14 w-14 rounded-2xl bg-[#111C32] border border-[#1E2D4A] text-[#38BDF8] flex items-center justify-center mx-auto mb-4">
+            <!-- Clean Empty State -->
+            <div class="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center max-w-lg mx-auto shadow-sm">
+                <div class="h-14 w-14 rounded-2xl bg-slate-100 text-[#1769AA] flex items-center justify-center mx-auto mb-4">
                     <i data-lucide="users" class="w-7 h-7"></i>
                 </div>
-                <h3 class="text-base font-black uppercase text-[#F8FAFC]">Belum Ada Tim Terdaftar</h3>
-                <p class="text-xs text-[#94A3B8] mt-1.5 leading-relaxed">
-                    Kamu belum mendaftarkan tim ke turnamen manapun. Cari turnamen yang sedang berstatus open dan mulai berkompetisi!
+                <h3 class="text-base font-black uppercase text-[#111827]">Belum Ada Tim Terdaftar</h3>
+                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                    Kamu belum mendaftarkan skuad ke turnamen manapun. Cari turnamen terbuka dan daftarkan tim kamu sekarang!
                 </p>
                 <div class="mt-5">
                     <a href="{{ route('tournaments.index') }}"
-                       class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#1769AA] to-[#3B82F6] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-md shadow-[#1769AA]/30">
+                       class="inline-flex items-center gap-2 rounded-xl bg-[#1769AA] hover:bg-[#3B82F6] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-sm">
                         <i data-lucide="trophy" class="w-4 h-4"></i>
-                        <span>Cari Turnamen Sekarang</span>
+                        <span>Cari Turnamen Terbuka</span>
                     </a>
                 </div>
             </div>

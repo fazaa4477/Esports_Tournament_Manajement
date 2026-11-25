@@ -7,19 +7,19 @@
     <div class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-                <h2 class="text-lg font-black uppercase text-[#F8FAFC]">Jadwal &amp; Hasil Pertandingan</h2>
-                <p class="text-xs text-[#94A3B8]">Atur bagan pertandingan bracket dan input skor per ronde.</p>
+                <h2 class="text-base font-black uppercase text-[#111827]">Jadwal &amp; Hasil Pertandingan</h2>
+                <p class="text-xs text-slate-500">Atur bagan pertandingan bracket dan input skor per ronde.</p>
             </div>
-            <span class="text-xs text-[#38BDF8] font-mono px-3 py-1.5 rounded-xl bg-[#111C32] border border-[#1E2D4A]">
+            <span class="text-xs text-[#1769AA] font-mono px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200">
                 Logika Bracket &amp; Skor Aktif pada Tahap 7
             </span>
         </div>
 
         @if ($matches->isNotEmpty())
-            <div class="rounded-2xl border border-[#1E2D4A] bg-[#17243A] overflow-hidden shadow-xl">
+            <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
-                        <thead class="bg-[#111C32] text-[#94A3B8] uppercase text-[10px] font-black border-b border-[#1E2D4A]">
+                        <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-extrabold border-b border-slate-200">
                             <tr>
                                 <th class="p-4">Turnamen</th>
                                 <th class="p-4">Ronde &amp; Match</th>
@@ -29,16 +29,16 @@
                                 <th class="p-4">Status</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-[#1E2D4A]">
+                        <tbody class="divide-y divide-slate-100">
                             @foreach ($matches as $m)
-                                <tr class="hover:bg-[#111C32]/50 mt-transition">
-                                    <td class="p-4 font-bold text-[#F8FAFC]">{{ $m->tournament?->title }}</td>
-                                    <td class="p-4 font-mono text-[#38BDF8]">{{ $m->round_name }} #{{ $m->match_number }}</td>
-                                    <td class="p-4 font-extrabold text-[#F8FAFC]">
+                                <tr class="hover:bg-slate-50 mt-transition">
+                                    <td class="p-4 font-bold text-[#111827]">{{ $m->tournament?->title }}</td>
+                                    <td class="p-4 font-mono text-[#1769AA]">{{ $m->round_name }} #{{ $m->match_number }}</td>
+                                    <td class="p-4 font-extrabold text-[#111827]">
                                         {{ $m->teamA?->name ?? 'TBA' }} vs {{ $m->teamB?->name ?? 'TBA' }}
                                     </td>
                                     <td class="p-4 font-mono font-bold">{{ $m->score_a }} - {{ $m->score_b }}</td>
-                                    <td class="p-4 font-bold text-emerald-400">{{ $m->winner?->name ?? '-' }}</td>
+                                    <td class="p-4 font-bold text-emerald-600">{{ $m->winner?->name ?? '-' }}</td>
                                     <td class="p-4 uppercase text-[10px] font-bold">{{ $m->status }}</td>
                                 </tr>
                             @endforeach
@@ -48,13 +48,13 @@
             </div>
             <div>{{ $matches->links() }}</div>
         @else
-            <div class="rounded-2xl border border-dashed border-[#1E2D4A] bg-[#17243A]/60 p-12 text-center max-w-lg mx-auto">
-                <div class="h-14 w-14 rounded-2xl bg-[#111C32] border border-[#1E2D4A] text-[#38BDF8] flex items-center justify-center mx-auto mb-4">
+            <div class="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center max-w-lg mx-auto shadow-sm">
+                <div class="h-14 w-14 rounded-2xl bg-slate-100 text-[#1769AA] flex items-center justify-center mx-auto mb-4">
                     <i data-lucide="swords" class="w-7 h-7"></i>
                 </div>
-                <h3 class="text-base font-black uppercase text-[#F8FAFC]">Belum Ada Pertandingan</h3>
-                <p class="text-xs text-[#94A3B8] mt-1.5 leading-relaxed">
-                    Pertandingan bracket dan round score poin diatur saat turnamen telah memasuki babak ongoing.
+                <h3 class="text-base font-black uppercase text-[#111827]">Belum Ada Pertandingan</h3>
+                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                    Pertandingan bracket dan skor ronde diatur saat turnamen telah memasuki babak ongoing.
                 </p>
             </div>
         @endif

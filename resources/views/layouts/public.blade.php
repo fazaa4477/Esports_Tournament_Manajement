@@ -1,131 +1,148 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'MyTournament — Your Arena. Your Tournament.')</title>
+    <title>@yield('title', 'MyTournament — Modern Esports Tournament Platform')</title>
     <x-head-assets />
 </head>
-<body class="min-h-screen flex flex-col bg-[#0A1020] text-[#F8FAFC] font-sans selection:bg-[#38BDF8] selection:text-[#0A1020]">
-    <!-- Top Announcement Bar / Competition Status -->
-    <div class="bg-[#111C32] border-b border-[#1E2D4A] text-xs text-[#94A3B8] py-1.5 px-4 text-center hidden sm:block">
+<body class="min-h-screen flex flex-col bg-[#F1F5F9] text-[#111827] font-sans selection:bg-[#1769AA] selection:text-white">
+
+    <!-- Top Announcement Strip -->
+    <div class="bg-[#0A192F] text-xs text-slate-300 py-2 px-4 border-b border-[#0F2A56] hidden sm:block">
         <div class="max-w-7xl mx-auto flex items-center justify-between">
-            <span class="inline-flex items-center gap-2">
+            <div class="flex items-center gap-2">
                 <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span class="font-semibold text-[#F8FAFC]">MyTournament Arena</span> &bull; Platform Turnamen Esports Terintegrasi
-            </span>
-            <span class="text-[11px] font-medium text-[#38BDF8]">
-                MLBB &bull; Valorant &bull; Free Fire &bull; PUBG Mobile
-            </span>
+                <span class="font-semibold text-white">MyTournament</span> &bull; <span>Platform Turnamen Esports Indonesia</span>
+            </div>
+            <div class="flex items-center gap-4 text-[11px] font-medium text-slate-400">
+                <span>Mobile Legends</span>
+                <span>&bull;</span>
+                <span>Valorant</span>
+                <span>&bull;</span>
+                <span>Free Fire</span>
+                <span>&bull;</span>
+                <span>PUBG Mobile</span>
+            </div>
         </div>
     </div>
 
-    <!-- Navigation Header -->
-    <header class="sticky top-0 z-40 bg-[#0A1020]/95 backdrop-blur-md border-b border-[#1E2D4A]">
+    <!-- Main Navigation Header -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex h-18 items-center justify-between gap-4">
                 <!-- Brand Logo -->
-                <a href="{{ route('home') }}" class="focus:outline-none focus:ring-2 focus:ring-[#38BDF8] rounded-lg">
-                    <x-brand-logo variant="dark" :showTagline="true" size="md" />
+                <a href="{{ route('home') }}" class="focus:outline-none focus:ring-2 focus:ring-[#1769AA] rounded-lg shrink-0">
+                    <x-brand-logo variant="light" :showTagline="true" size="md" />
                 </a>
 
-                <!-- Desktop Main Navigation -->
+                <!-- Desktop Navigation Links -->
                 <nav class="hidden md:flex items-center gap-1 lg:gap-2" aria-label="Navigasi Utama">
                     <a href="{{ route('home') }}"
-                       class="mt-transition px-3 py-2 rounded-lg text-sm font-bold uppercase tracking-wider {{ request()->routeIs('home') ? 'text-[#38BDF8] bg-[#17243A]/80 shadow-inner' : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#111C32]' }}">
+                       class="mt-transition px-3.5 py-2 rounded-lg text-sm font-bold uppercase tracking-wider {{ request()->routeIs('home') ? 'text-[#1769AA] bg-slate-100' : 'text-[#64748B] hover:text-[#0A192F] hover:bg-slate-50' }}">
                         Beranda
                     </a>
                     <a href="{{ route('tournaments.index') }}"
-                       class="mt-transition px-3 py-2 rounded-lg text-sm font-bold uppercase tracking-wider {{ request()->routeIs('tournaments.*') ? 'text-[#38BDF8] bg-[#17243A]/80 shadow-inner' : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#111C32]' }}">
+                       class="mt-transition px-3.5 py-2 rounded-lg text-sm font-bold uppercase tracking-wider {{ request()->routeIs('tournaments.*') ? 'text-[#1769AA] bg-slate-100' : 'text-[#64748B] hover:text-[#0A192F] hover:bg-slate-50' }}">
                         Turnamen
                     </a>
                     <a href="{{ route('home') }}#cara-kerja"
-                       class="mt-transition px-3 py-2 rounded-lg text-sm font-bold uppercase tracking-wider text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#111C32]">
+                       class="mt-transition px-3.5 py-2 rounded-lg text-sm font-bold uppercase tracking-wider text-[#64748B] hover:text-[#0A192F] hover:bg-slate-50">
                         Cara Kerja
                     </a>
                 </nav>
 
-                <!-- Desktop Action / Profile Area -->
+                <!-- Search Input Bar (Desktop) -->
+                <form action="{{ route('tournaments.index') }}" method="GET" class="hidden lg:flex items-center relative w-60">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none"></i>
+                    <input type="text"
+                           name="search"
+                           placeholder="Cari turnamen..."
+                           value="{{ request('search') }}"
+                           class="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-1.5 text-xs text-[#111827] placeholder:text-slate-400 focus:bg-white focus:border-[#1769AA] focus:outline-none focus:ring-1 focus:ring-[#1769AA]">
+                </form>
+
+                <!-- User Profile / Auth Area -->
                 <div class="hidden md:flex items-center gap-3">
                     @auth
                         @if (auth()->user()->isOrganizer())
-                            <!-- Organizer Quick Action -->
+                            <!-- Organizer Quick Link -->
                             <a href="{{ route('organizer.dashboard') }}"
-                               class="mt-transition inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#1769AA] to-[#3B82F6] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white shadow-md shadow-[#1769AA]/30 hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[#38BDF8]">
-                                <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-                                Panel Organizer
+                               class="mt-transition inline-flex items-center gap-2 rounded-xl bg-[#0A192F] hover:bg-[#1769AA] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-sm">
+                                <i data-lucide="layout-dashboard" class="w-4 h-4 text-[#38BDF8]"></i>
+                                <span>Panel Organizer</span>
                             </a>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <button type="submit"
-                                        class="mt-transition inline-flex items-center gap-1.5 rounded-lg border border-[#1E2D4A] bg-[#111C32] px-3 py-2 text-xs font-bold text-[#94A3B8] hover:text-rose-400 hover:border-rose-900/50 focus:outline-none">
+                                        class="mt-transition inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-600 hover:text-rose-600 hover:border-rose-300 focus:outline-none">
                                     <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-                                    Keluar
+                                    <span>Keluar</span>
                                 </button>
                             </form>
                         @else
-                            <!-- Captain Profile Dropdown Menu (No Separate Captain Dashboard Layout) -->
+                            <!-- Captain Profile Dropdown Menu (Clean, Modern, No Sidebar Layout) -->
                             <div class="relative" id="captain-dropdown-container">
                                 <button type="button"
                                         id="captain-dropdown-btn"
-                                        class="mt-transition flex items-center gap-3 rounded-lg border border-[#1E2D4A] bg-[#111C32] hover:bg-[#17243A] px-3 py-2 text-left focus:outline-none focus:ring-2 focus:ring-[#38BDF8]"
+                                        class="mt-transition flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 text-left shadow-sm focus:outline-none focus:ring-2 focus:ring-[#1769AA]"
                                         aria-expanded="false"
                                         aria-haspopup="true">
-                                    <div class="h-8 w-8 rounded-md bg-gradient-to-br from-[#1769AA] to-[#38BDF8] text-white flex items-center justify-center font-black text-sm shadow-inner">
+                                    <div class="h-8 w-8 rounded-lg bg-gradient-to-br from-[#1769AA] to-[#0A192F] text-white flex items-center justify-center font-extrabold text-xs shadow-sm">
                                         {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
                                     </div>
                                     <div class="leading-none text-left">
-                                        <p class="text-xs font-bold text-[#F8FAFC] truncate max-w-[120px]">{{ auth()->user()->name }}</p>
-                                        <span class="inline-block mt-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#38BDF8]">
+                                        <p class="text-xs font-bold text-[#111827] truncate max-w-[120px]">{{ auth()->user()->name }}</p>
+                                        <span class="inline-block mt-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#1769AA]">
                                             Captain
                                         </span>
                                     </div>
-                                    <i data-lucide="chevron-down" class="w-4 h-4 text-[#94A3B8] mt-transition" id="captain-dropdown-arrow"></i>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 mt-transition" id="captain-dropdown-arrow"></i>
                                 </button>
 
-                                <!-- Dropdown Card -->
+                                <!-- Dropdown Menu Popover -->
                                 <div id="captain-dropdown-menu"
-                                     class="hidden absolute right-0 mt-2 w-64 rounded-xl border border-[#1E2D4A] bg-[#111C32] shadow-2xl py-2 z-50 transform origin-top-right">
-                                    <div class="px-4 py-2.5 border-b border-[#1E2D4A]">
-                                        <p class="text-xs text-[#94A3B8]">Masuk sebagai</p>
-                                        <p class="text-sm font-bold text-[#F8FAFC] truncate">{{ auth()->user()->name }}</p>
-                                        <p class="text-[11px] text-[#38BDF8] font-mono truncate">{{ auth()->user()->email }}</p>
+                                     class="hidden absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200 bg-white shadow-2xl py-2 z-50 transform origin-top-right">
+                                    <div class="px-4 py-3 border-b border-slate-100">
+                                        <p class="text-[11px] text-slate-500">Masuk sebagai</p>
+                                        <p class="text-sm font-bold text-[#111827] truncate">{{ auth()->user()->name }}</p>
+                                        <p class="text-[11px] text-[#1769AA] font-mono truncate">{{ auth()->user()->email }}</p>
                                     </div>
 
                                     <div class="py-1">
                                         <a href="{{ route('captain.teams') }}"
-                                           class="mt-transition flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-[#F8FAFC] hover:bg-[#17243A] hover:text-[#38BDF8]">
-                                            <i data-lucide="users" class="w-4 h-4 text-[#38BDF8]"></i>
+                                           class="mt-transition flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-[#111827] hover:bg-slate-50 hover:text-[#1769AA]">
+                                            <i data-lucide="users" class="w-4 h-4 text-[#1769AA]"></i>
                                             <span>Tim &amp; Pendaftaran</span>
                                         </a>
 
                                         <a href="{{ route('captain.payments') }}"
-                                           class="mt-transition flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-[#F8FAFC] hover:bg-[#17243A] hover:text-[#38BDF8]">
-                                            <i data-lucide="receipt" class="w-4 h-4 text-emerald-400"></i>
+                                           class="mt-transition flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-[#111827] hover:bg-slate-50 hover:text-[#1769AA]">
+                                            <i data-lucide="receipt" class="w-4 h-4 text-emerald-600"></i>
                                             <span>Status Pembayaran</span>
                                         </a>
 
                                         <a href="{{ route('captain.history') }}"
-                                           class="mt-transition flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-[#F8FAFC] hover:bg-[#17243A] hover:text-[#38BDF8]">
-                                            <i data-lucide="history" class="w-4 h-4 text-amber-400"></i>
+                                           class="mt-transition flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-[#111827] hover:bg-slate-50 hover:text-[#1769AA]">
+                                            <i data-lucide="history" class="w-4 h-4 text-amber-600"></i>
                                             <span>Riwayat Pendaftaran</span>
                                         </a>
 
                                         <a href="{{ route('captain.announcements') }}"
-                                           class="mt-transition flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-[#F8FAFC] hover:bg-[#17243A] hover:text-[#38BDF8]">
-                                            <i data-lucide="megaphone" class="w-4 h-4 text-purple-400"></i>
+                                           class="mt-transition flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-[#111827] hover:bg-slate-50 hover:text-[#1769AA]">
+                                            <i data-lucide="megaphone" class="w-4 h-4 text-purple-600"></i>
                                             <span>Pengumuman</span>
                                         </a>
                                     </div>
 
-                                    <div class="pt-1 border-t border-[#1E2D4A]">
+                                    <div class="pt-1 border-t border-slate-100">
                                         <form method="POST" action="{{ route('logout') }}">
                                             @csrf
                                             <button type="submit"
-                                                    class="mt-transition w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-rose-400 hover:bg-rose-950/30">
+                                                    class="mt-transition w-full flex items-center gap-3 px-4 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50">
                                                 <i data-lucide="log-out" class="w-4 h-4"></i>
-                                                <span>Keluar dari Akun</span>
+                                                <span>Keluar</span>
                                             </button>
                                         </form>
                                     </div>
@@ -134,79 +151,79 @@
                         @endif
                     @else
                         <a href="{{ route('login') }}"
-                           class="mt-transition rounded-lg px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#F8FAFC] hover:text-[#38BDF8] hover:bg-[#111C32] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]">
+                           class="mt-transition rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#0A192F] hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1769AA]">
                             Masuk
                         </a>
                         <a href="{{ route('register') }}"
-                           class="mt-transition inline-flex items-center gap-2 rounded-lg bg-[#1769AA] hover:bg-[#3B82F6] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white shadow-md shadow-[#1769AA]/30 esports-border-glow focus:outline-none focus:ring-2 focus:ring-[#38BDF8]">
+                           class="mt-transition inline-flex items-center gap-2 rounded-xl bg-[#1769AA] hover:bg-[#3B82F6] px-4 py-2 text-xs font-black uppercase tracking-wider text-white shadow-sm shadow-[#1769AA]/30 focus:outline-none focus:ring-2 focus:ring-[#1769AA]">
                             <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
-                            Daftar Captain
+                            <span>Daftar Captain</span>
                         </a>
                     @endauth
                 </div>
 
-                <!-- Mobile Hamburger Button -->
+                <!-- Mobile Menu Button -->
                 <button type="button"
                         id="mobile-nav-toggle"
-                        class="md:hidden inline-flex items-center justify-center rounded-lg p-2 text-[#94A3B8] hover:text-white hover:bg-[#111C32] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]"
-                        aria-label="Buka menu">
+                        class="md:hidden inline-flex items-center justify-center rounded-xl p-2 text-slate-600 hover:text-[#0A192F] hover:bg-slate-100 focus:outline-none"
+                        aria-label="Buka menu navigasi">
                     <i data-lucide="menu" class="w-6 h-6"></i>
                 </button>
             </div>
         </div>
 
         <!-- Mobile Drawer -->
-        <div id="mobile-nav-menu" class="hidden md:hidden border-t border-[#1E2D4A] bg-[#111C32] px-4 py-4 space-y-2">
+        <div id="mobile-nav-menu" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-2 shadow-lg">
             <a href="{{ route('home') }}"
-               class="block rounded-lg px-3 py-2 text-sm font-bold uppercase tracking-wider {{ request()->routeIs('home') ? 'bg-[#17243A] text-[#38BDF8]' : 'text-[#94A3B8] hover:text-white' }}">
+               class="block rounded-lg px-3 py-2 text-sm font-bold uppercase tracking-wider {{ request()->routeIs('home') ? 'bg-slate-100 text-[#1769AA]' : 'text-slate-700 hover:bg-slate-50' }}">
                 Beranda
             </a>
             <a href="{{ route('tournaments.index') }}"
-               class="block rounded-lg px-3 py-2 text-sm font-bold uppercase tracking-wider {{ request()->routeIs('tournaments.*') ? 'bg-[#17243A] text-[#38BDF8]' : 'text-[#94A3B8] hover:text-white' }}">
+               class="block rounded-lg px-3 py-2 text-sm font-bold uppercase tracking-wider {{ request()->routeIs('tournaments.*') ? 'bg-slate-100 text-[#1769AA]' : 'text-slate-700 hover:bg-slate-50' }}">
                 Turnamen
             </a>
 
             @auth
                 @if (auth()->user()->isOrganizer())
-                    <div class="pt-2 border-t border-[#1E2D4A] space-y-1">
+                    <div class="pt-2 border-t border-slate-100 space-y-1">
                         <a href="{{ route('organizer.dashboard') }}"
-                           class="block rounded-lg bg-[#1769AA] px-3 py-2.5 text-center text-xs font-extrabold uppercase tracking-wider text-white">
+                           class="block rounded-xl bg-[#0A192F] px-4 py-2.5 text-center text-xs font-bold uppercase tracking-wider text-white">
                             Panel Organizer
                         </a>
                     </div>
                 @else
-                    <div class="pt-2 border-t border-[#1E2D4A] space-y-1">
-                        <p class="px-3 text-[10px] font-extrabold uppercase tracking-wider text-[#38BDF8]">Menu Captain</p>
-                        <a href="{{ route('captain.teams') }}" class="block rounded-lg px-3 py-2 text-xs font-bold text-[#F8FAFC] hover:bg-[#17243A]">
+                    <div class="pt-2 border-t border-slate-100 space-y-1">
+                        <p class="px-3 text-[10px] font-extrabold uppercase tracking-wider text-[#1769AA]">Menu Captain</p>
+                        <a href="{{ route('captain.teams') }}" class="block rounded-lg px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
                             Tim &amp; Pendaftaran
                         </a>
-                        <a href="{{ route('captain.payments') }}" class="block rounded-lg px-3 py-2 text-xs font-bold text-[#F8FAFC] hover:bg-[#17243A]">
+                        <a href="{{ route('captain.payments') }}" class="block rounded-lg px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
                             Status Pembayaran
                         </a>
-                        <a href="{{ route('captain.history') }}" class="block rounded-lg px-3 py-2 text-xs font-bold text-[#F8FAFC] hover:bg-[#17243A]">
+                        <a href="{{ route('captain.history') }}" class="block rounded-lg px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
                             Riwayat Pendaftaran
                         </a>
-                        <a href="{{ route('captain.announcements') }}" class="block rounded-lg px-3 py-2 text-xs font-bold text-[#F8FAFC] hover:bg-[#17243A]">
+                        <a href="{{ route('captain.announcements') }}" class="block rounded-lg px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
                             Pengumuman
                         </a>
                     </div>
                 @endif
 
-                <div class="pt-2 border-t border-[#1E2D4A]">
+                <div class="pt-2 border-t border-slate-100">
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit"
-                                class="w-full text-center rounded-lg border border-[#1E2D4A] px-3 py-2 text-xs font-bold text-rose-400 hover:bg-rose-950/20">
+                                class="w-full text-center rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50">
                             Keluar
                         </button>
                     </form>
                 </div>
             @else
-                <div class="pt-3 border-t border-[#1E2D4A] flex flex-col gap-2">
-                    <a href="{{ route('login') }}" class="block text-center rounded-lg border border-[#1E2D4A] bg-[#0A1020] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white">
+                <div class="pt-3 border-t border-slate-100 flex flex-col gap-2">
+                    <a href="{{ route('login') }}" class="block text-center rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-700">
                         Masuk
                     </a>
-                    <a href="{{ route('register') }}" class="block text-center rounded-lg bg-[#1769AA] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white">
+                    <a href="{{ route('register') }}" class="block text-center rounded-xl bg-[#1769AA] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white">
                         Daftar Captain
                     </a>
                 </div>
@@ -218,8 +235,8 @@
     <main class="flex-1">
         @if (session('success'))
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-                <div class="flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-950/40 p-4 text-sm text-emerald-200 shadow-lg shadow-emerald-950/20">
-                    <i data-lucide="check-circle-2" class="w-5 h-5 shrink-0 text-emerald-400"></i>
+                <div class="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 shadow-sm">
+                    <i data-lucide="check-circle-2" class="w-5 h-5 shrink-0 text-emerald-600"></i>
                     <span>{{ session('success') }}</span>
                 </div>
             </div>
@@ -227,8 +244,8 @@
 
         @if (session('error'))
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-                <div class="flex items-center gap-3 rounded-xl border border-rose-500/30 bg-rose-950/40 p-4 text-sm text-rose-200 shadow-lg shadow-rose-950/20">
-                    <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 text-rose-400"></i>
+                <div class="flex items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800 shadow-sm">
+                    <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 text-rose-600"></i>
                     <span>{{ session('error') }}</span>
                 </div>
             </div>
@@ -237,30 +254,30 @@
         @yield('content')
     </main>
 
-    <!-- Gaming Esports Modern Footer -->
-    <footer class="bg-[#0A1020] border-t border-[#1E2D4A] mt-auto">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
-                <!-- Brand Info -->
+    <!-- Deep Navy Esports Footer -->
+    <footer class="bg-[#0A192F] text-white border-t border-[#0F2A56] mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-10">
+                <!-- Brand Column -->
                 <div class="md:col-span-2 space-y-4">
                     <x-brand-logo variant="dark" :showTagline="true" size="lg" />
-                    <p class="text-xs text-[#94A3B8] max-w-md leading-relaxed">
-                        Platform turnamen esports modern untuk komunitas gamer kompetitif di Indonesia. Kelola turnamen bracket dan sistem poin dengan pendaftaran tim, verifikasi QRIS, dan standings real-time.
+                    <p class="text-xs text-slate-300 max-w-md leading-relaxed">
+                        MyTournament adalah platform turnamen esports modern untuk komunitas gamer Indonesia. Kelola turnamen sistem bracket eliminasi dan sistem poin battle royale dengan verifikasi pembayaran QRIS dan standings real-time.
                     </p>
-                    <div class="flex items-center gap-2 pt-2">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#111C32] border border-[#1E2D4A] text-[10px] font-bold uppercase tracking-wider text-[#38BDF8]">
-                            <i data-lucide="swords" class="w-3 h-3"></i> Bracket Elimination
+                    <div class="flex items-center gap-2 pt-1">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#0F2A56] text-[#38BDF8] text-[10px] font-bold uppercase tracking-wider">
+                            <i data-lucide="swords" class="w-3.5 h-3.5"></i> Single Elimination
                         </span>
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#111C32] border border-[#1E2D4A] text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                            <i data-lucide="target" class="w-3 h-3"></i> Points Battle Royale
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#0F2A56] text-amber-300 text-[10px] font-bold uppercase tracking-wider">
+                            <i data-lucide="target" class="w-3.5 h-3.5"></i> Point System
                         </span>
                     </div>
                 </div>
 
                 <!-- Navigation Links -->
                 <div>
-                    <h3 class="text-xs font-black uppercase tracking-wider text-[#F8FAFC] mb-3">Arena Kompetisi</h3>
-                    <ul class="space-y-2 text-xs font-semibold text-[#94A3B8]">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-white mb-3">Menu Kompetisi</h3>
+                    <ul class="space-y-2 text-xs text-slate-300">
                         <li><a href="{{ route('home') }}" class="hover:text-[#38BDF8] mt-transition">Beranda</a></li>
                         <li><a href="{{ route('tournaments.index') }}" class="hover:text-[#38BDF8] mt-transition">Katalog Turnamen</a></li>
                         <li><a href="{{ route('home') }}#cara-kerja" class="hover:text-[#38BDF8] mt-transition">Cara Kerja</a></li>
@@ -270,8 +287,8 @@
 
                 <!-- Supported Games -->
                 <div>
-                    <h3 class="text-xs font-black uppercase tracking-wider text-[#F8FAFC] mb-3">Game yang Didukung</h3>
-                    <ul class="space-y-1.5 text-xs text-[#94A3B8]">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-white mb-3">Game Didukung</h3>
+                    <ul class="space-y-1.5 text-xs text-slate-300">
                         <li class="flex items-center gap-2">
                             <span class="w-1.5 h-1.5 rounded-full bg-[#38BDF8]"></span>
                             <span>Mobile Legends: Bang Bang</span>
@@ -292,15 +309,15 @@
                 </div>
             </div>
 
-            <div class="mt-8 pt-6 border-t border-[#1E2D4A] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#94A3B8]">
-                <p>&copy; {{ date('Y') }} <strong class="text-[#F8FAFC]">MyTournament</strong> &bull; Your Arena. Your Tournament.</p>
-                <p class="text-[11px]">Tugas UAS Pemrograman Framework &bull; Laravel 12 &bull; Competitive Esports System</p>
+            <div class="mt-10 pt-6 border-t border-[#0F2A56] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+                <p>&copy; {{ date('Y') }} <strong class="text-white">MyTournament</strong> &bull; Your Arena. Your Tournament.</p>
+                <p class="text-[11px]">Tugas UAS Pemrograman Framework &bull; Laravel 12 &bull; Modern Gaming Platform</p>
             </div>
         </div>
     </footer>
 
     <script>
-        // Dropdown Captain Profile Interaction
+        // Dropdown Captain Interaction
         (function () {
             const btn = document.getElementById('captain-dropdown-btn');
             const menu = document.getElementById('captain-dropdown-menu');

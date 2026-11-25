@@ -1,0 +1,42 @@
+<svg width="320" height="320" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="trophyGlow" cx="50%" cy="40%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#0A192F" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="cupGrad" x1="120" y1="60" x2="200" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="40%" stop-color="#CBD5E1" />
+      <stop offset="80%" stop-color="#1769AA" />
+      <stop offset="100%" stop-color="#0A192F" />
+    </linearGradient>
+    <linearGradient id="goldAccent" x1="140" y1="80" x2="180" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047" />
+      <stop offset="100%" stop-color="#EAB308" />
+    </linearGradient>
+  </defs>
+
+  <!-- Ambient Glow -->
+  <circle cx="160" cy="150" r="130" fill="url(#trophyGlow)" />
+
+  <!-- Trophy Cup Body -->
+  <path d="M110 70 C110 140, 140 170, 160 175 C180 170, 210 140, 210 70 Z" fill="url(#cupGrad)" stroke="#38BDF8" stroke-width="2.5" />
+  
+  <!-- Left Handle -->
+  <path d="M110 80 C80 80, 75 130, 115 140 C105 130, 100 95, 110 90" fill="none" stroke="#38BDF8" stroke-width="3.5" stroke-linecap="round" />
+  
+  <!-- Right Handle -->
+  <path d="M210 80 C240 80, 245 130, 205 140 C215 130, 220 95, 210 90" fill="none" stroke="#38BDF8" stroke-width="3.5" stroke-linecap="round" />
+
+  <!-- Center Star Emblem -->
+  <polygon points="160,95 165,110 180,110 168,120 172,135 160,125 148,135 152,120 140,110 155,110" fill="url(#goldAccent)" stroke="#CA8A04" stroke-width="1" />
+
+  <!-- Stem & Pedestal -->
+  <path d="M152 175 L150 215 L170 215 L168 175 Z" fill="#1769AA" stroke="#38BDF8" stroke-width="1.5" />
+  <polygon points="130,215 190,215 200,240 120,240" fill="#0F2A56" stroke="#38BDF8" stroke-width="2" />
+  <polygon points="110,240 210,240 220,270 100,270" fill="#0A192F" stroke="#1E3A8A" stroke-width="2.5" />
+  
+  <!-- Plaque on Base -->
+  <rect x="135" y="246" width="50" height="16" rx="3" fill="#1E3A8A" stroke="#38BDF8" stroke-width="1" />
+  <line x1="145" y1="254" x2="175" y2="254" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round" />
+</svg>
