@@ -25,10 +25,14 @@ class CaptainPortalController extends Controller
 
     public function payments(Request $request): View
     {
+        $workflow = app(\App\Services\RegistrationWorkflow::class);
+        $workflow->syncRegistrationWindows();
+        $workflow->expireDue();
         $captainId = $request->user()->id;
 
         $registrations = Registration::whereHas('team', fn ($q) => $q->where('captain_id', $captainId))
             ->with(['team', 'tournament.game', 'tournament.organizer'])
+            ->when($request->filled('registration'), fn ($q) => $q->whereKey($request->integer('registration')))
             ->latest()
             ->get();
 
@@ -39,8 +43,8 @@ class CaptainPortalController extends Controller
     {
         $captainId = $request->user()->id;
 
-        $history = Team::where('captain_id', $captainId)
-            ->with(['tournament.game', 'registration'])
+        $history = Registration::whereHas('team', fn ($q) => $q->where('captain_id',$captainId))
+            ->with(['team','tournament.game'])
             ->latest()
             ->get();
 

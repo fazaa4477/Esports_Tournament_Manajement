@@ -27,6 +27,10 @@
         'pubg-mobile' => 'images/games/pubgm.jpg',
     ];
     $gameLogo = $tournament->game ? ($gameLogos[$tournament->game->slug] ?? null) : null;
+    $registrationOpen = $tournament->status === 'open'
+        && $tournament->remaining_slots > 0
+        && (! $tournament->open_registration_at || now()->gte($tournament->open_registration_at))
+        && (! $tournament->close_registration_at || now()->lt($tournament->close_registration_at));
 @endphp
 
 @section('content')
@@ -127,7 +131,7 @@
                         <div>
                             <p class="text-xs font-bold text-white">Status Kompetisi</p>
                             <p class="text-xs text-slate-300">
-                                @if ($tournament->status === 'open' && $tournament->remaining_slots > 0)
+                                @if ($registrationOpen)
                                     Tersedia <strong class="text-emerald-400">{{ $tournament->remaining_slots }} slot</strong> lagi. Daftarkan skuadmu sekarang!
                                 @elseif ($tournament->remaining_slots <= 0)
                                     Slot turnamen telah penuh.
@@ -141,11 +145,7 @@
                             @if ($tournament->status === 'open' && $tournament->remaining_slots > 0)
                                 @auth
                                     @if (auth()->user()->isCaptain())
-                                        <a href="{{ route('captain.teams') }}"
-                                           class="mt-transition inline-flex items-center gap-2 rounded-xl bg-[#1769AA] hover:bg-[#3B82F6] px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-lg">
-                                            <i data-lucide="user-plus" class="w-4 h-4"></i>
-                                            <span>Daftarkan Tim</span>
-                                        </a>
+                                        <a href="{{ route('tournaments.register.form',$tournament->id) }}" class="inline-flex rounded-xl bg-[#1769AA] px-5 py-2.5 text-xs font-black uppercase text-white">Daftarkan Tim</a>
                                     @else
                                         <a href="{{ route('organizer.dashboard') }}"
                                            class="inline-flex items-center gap-2 rounded-xl bg-white text-[#0A192F] px-4 py-2.5 text-xs font-bold uppercase">
@@ -166,6 +166,11 @@
                             @endif
                         </div>
                     </div>
+
+                    <a href="{{ $isBracket ? route('tournaments.bracket',$tournament->slug) : route('tournaments.standings',$tournament->slug) }}" class="inline-flex w-fit items-center gap-2 rounded-xl border border-white/20 bg-white px-5 py-3 text-xs font-black uppercase text-[#1769AA] shadow-sm transition hover:bg-blue-50">
+                        <i data-lucide="{{ $isBracket ? 'trophy' : 'chart-no-axes-combined' }}" class="h-4 w-4"></i>
+                        {{ $isBracket ? 'Lihat Live Bracket' : 'Lihat Live Standings' }}
+                    </a>
                 </div>
             </div>
         </div>
@@ -187,85 +192,6 @@
                     </div>
                 </div>
 
-                <!-- Live Competition View: Bracket or Standings -->
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                    <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
-                        <div>
-                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#1769AA]">Live Standings</span>
-                            <h2 class="text-base sm:text-lg font-black uppercase text-[#111827]">
-                                {{ $isBracket ? 'Bagan Pertandingan (Single Elimination)' : 'Klasemen Perolehan Poin' }}
-                            </h2>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-bold uppercase">
-                            {{ $isBracket ? 'Bracket' : 'Points' }}
-                        </span>
-                    </div>
-
-                    @if ($isBracket)
-                        @if ($tournament->matches->isNotEmpty())
-                            <div class="space-y-3">
-                                @foreach ($tournament->matches as $match)
-                                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-4 text-xs">
-                                        <span class="font-bold text-[#1769AA] font-mono">
-                                            {{ $match->round_name }} #{{ $match->match_number }}
-                                        </span>
-                                        <div class="flex items-center gap-3 font-extrabold text-[#111827]">
-                                            <span class="{{ $match->winner_team_id === $match->team_a_id ? 'text-emerald-600' : '' }}">
-                                                {{ $match->teamA?->name ?? 'TBA' }} ({{ $match->score_a }})
-                                            </span>
-                                            <span class="text-slate-400">VS</span>
-                                            <span class="{{ $match->winner_team_id === $match->team_b_id ? 'text-emerald-600' : '' }}">
-                                                {{ $match->teamB?->name ?? 'TBA' }} ({{ $match->score_b }})
-                                            </span>
-                                        </div>
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $match->status === 'completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700' }}">
-                                            {{ $match->status }}
-                                        </span>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @else
-                            <div class="p-8 text-center rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
-                                <i data-lucide="swords" class="w-8 h-8 mx-auto text-[#1769AA] mb-2 opacity-60"></i>
-                                <p class="font-bold text-[#111827]">Bagan Pertandingan Belum Dibuat</p>
-                                <p class="mt-1">Organizer akan menyusun bracket setelah masa pendaftaran selesai.</p>
-                            </div>
-                        @endif
-                    @else
-                        @if ($tournament->roundScores->isNotEmpty())
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-left text-xs">
-                                    <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-extrabold border-b border-slate-200">
-                                        <tr>
-                                            <th class="p-3">Rank</th>
-                                            <th class="p-3">Tim</th>
-                                            <th class="p-3 text-center">Placement</th>
-                                            <th class="p-3 text-center">Kills</th>
-                                            <th class="p-3 text-right">Total Poin</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-100">
-                                        @foreach ($tournament->roundScores as $index => $score)
-                                            <tr class="hover:bg-slate-50">
-                                                <td class="p-3 font-bold text-[#1769AA] font-mono">#{{ $index + 1 }}</td>
-                                                <td class="p-3 font-extrabold text-[#111827]">{{ $score->team?->name }}</td>
-                                                <td class="p-3 text-center text-slate-600 font-mono">{{ $score->placement_points }}</td>
-                                                <td class="p-3 text-center text-slate-600 font-mono">{{ $score->kill_points }}</td>
-                                                <td class="p-3 text-right font-black text-amber-600 font-mono">{{ $score->total_round_points }}</td>
-                                            </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        @else
-                            <div class="p-8 text-center rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
-                                <i data-lucide="target" class="w-8 h-8 mx-auto text-amber-500 mb-2 opacity-60"></i>
-                                <p class="font-bold text-[#111827]">Klasemen Poin Belum Tersedia</p>
-                                <p class="mt-1">Poin ronde akan diperbarui oleh panitia saat pertandingan berlangsung.</p>
-                            </div>
-                        @endif
-                    @endif
-                </div>
             </div>
 
             <!-- Right (4 cols): Payment Info & Registered Teams -->
@@ -284,20 +210,10 @@
                                 {{ $tournament->entry_fee > 0 ? 'Rp ' . number_format($tournament->entry_fee, 0, ',', '.') : 'Gratis' }}
                             </span>
                         </div>
-                        @if ($tournament->payment_notes)
-                            <div class="pt-2 border-t border-slate-200 text-[11px] text-slate-600">
-                                <strong class="text-[#111827] block mb-1">Catatan Panitia:</strong>
-                                {{ $tournament->payment_notes }}
-                            </div>
-                        @endif
                     </div>
-
-                    @if ($tournament->qris_path && file_exists(public_path('storage/' . $tournament->qris_path)))
-                        <div class="text-center p-3 rounded-xl border border-slate-200">
-                            <p class="text-[10px] font-bold uppercase text-slate-500 mb-2">QRIS Pembayaran Resmi</p>
-                            <img src="{{ asset('storage/' . $tournament->qris_path) }}"
-                                 alt="QRIS"
-                                 class="mx-auto max-h-44 rounded object-contain">
+                    @if (filled($tournament->payment_notes))
+                        <div class="rounded-xl border border-slate-200 p-3 text-[11px] text-slate-600 whitespace-pre-line">
+                            <strong class="text-[#111827] block mb-1">Catatan Pembayaran</strong>{{ $tournament->payment_notes }}
                         </div>
                     @endif
                 </div>

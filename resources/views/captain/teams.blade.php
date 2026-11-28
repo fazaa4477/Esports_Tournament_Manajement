@@ -15,6 +15,7 @@
                             'verified' => ['text' => 'Terverifikasi', 'class' => 'bg-emerald-50 text-emerald-700 border-emerald-200'],
                             'pending' => ['text' => 'Menunggu Verifikasi', 'class' => 'bg-amber-50 text-amber-700 border-amber-200'],
                             'rejected' => ['text' => 'Ditolak', 'class' => 'bg-rose-50 text-rose-700 border-rose-200'],
+                            'expired' => ['text' => 'Kedaluwarsa', 'class' => 'bg-slate-100 text-slate-700 border-slate-300'],
                             default => ['text' => 'Belum Bayar', 'class' => 'bg-slate-100 text-slate-700 border-slate-200'],
                         };
                     @endphp

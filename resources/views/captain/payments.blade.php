@@ -29,6 +29,7 @@
                     <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
                     Ditolak
                 </span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-300 text-[10px] font-bold uppercase">Kedaluwarsa</span>
             </div>
         </div>
 
@@ -52,6 +53,7 @@
                                 'class' => 'bg-rose-50 text-rose-800 border-rose-200',
                                 'dot' => 'bg-rose-500',
                             ],
+                            'expired' => ['label'=>'Kedaluwarsa','class'=>'bg-slate-100 text-slate-700 border-slate-300','dot'=>'bg-slate-500'],
                             default => [
                                 'label' => 'Belum Bayar',
                                 'class' => 'bg-slate-100 text-slate-800 border-slate-200',
@@ -82,6 +84,23 @@
                                 </span>
                             </div>
                         </div>
+
+                        @if($reg->status === 'unpaid' && $reg->expires_at)
+                            <div class="rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-800">Selesaikan dalam <span data-countdown="{{ $reg->expires_at->timestamp * 1000 }}" data-expiry-form="expiry-{{ $reg->id }}">--:--</span></div>
+                            <form id="expiry-{{ $reg->id }}" method="POST" action="{{ route('captain.registrations.check-expiry',$reg) }}" class="hidden">@csrf</form>
+                        @endif
+                        @if($reg->status === 'expired')
+                            <div class="rounded-xl border border-slate-200 bg-slate-100 p-3 text-xs font-bold text-slate-700">Waktu pembayaran telah habis. Pendaftaran ini tetap tersimpan di riwayat.</div>
+                        @endif
+                        @if($reg->status === 'unpaid' && $reg->tournament?->qris_path)
+                            <div class="rounded-xl border border-slate-200 p-4 text-center"><p class="mb-2 text-xs font-bold uppercase text-slate-500">QRIS {{ $reg->tournament->title }}</p><img src="{{ route('captain.tournaments.qris',$reg->tournament_id) }}" alt="QRIS pembayaran {{ $reg->tournament->title }}" class="mx-auto max-h-64 rounded object-contain"><p class="mt-2 text-xs font-bold text-slate-800">Nominal: {{ $reg->amount_paid > 0 ? 'Rp '.number_format($reg->amount_paid,0,',','.') : 'Gratis' }}</p></div>
+                        @endif
+                        @if($reg->status === 'unpaid' && $reg->expires_at && $reg->expires_at->isFuture())
+                            <form method="POST" enctype="multipart/form-data" action="{{ route('captain.registrations.proof',$reg->id) }}" class="flex flex-wrap items-center gap-3">
+                                @csrf <input type="file" name="proof" accept="image/jpeg,image/png,image/webp" required class="text-xs">
+                                <button class="rounded-lg bg-[#1769AA] px-4 py-2 text-xs font-bold text-white">Unggah Bukti Pembayaran</button>
+                            </form>
+                        @endif
 
                         <!-- Invoice Details Grid -->
                         <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
@@ -134,7 +153,7 @@
 
                             <div>
                                 @if ($reg->proof_path)
-                                    <a href="{{ asset('storage/' . $reg->proof_path) }}"
+                                    <a href="{{ route('captain.registrations.proof.show',$reg) }}"
                                        target="_blank"
                                        class="text-xs font-bold text-[#1769AA] hover:underline flex items-center gap-1">
                                         <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
@@ -167,3 +186,9 @@
         @endif
     </div>
 @endsection
+
+@push('scripts')
+<script>
+document.querySelectorAll('[data-countdown]').forEach(el=>{const end=Number(el.dataset.countdown),form=document.getElementById(el.dataset.expiryForm);let submitted=false;const tick=()=>{const s=Math.max(0,Math.floor((end-Date.now())/1000));el.textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;if(s===0&&!submitted){submitted=true;form?.requestSubmit()}};tick();setInterval(tick,1000)});
+</script>
+@endpush

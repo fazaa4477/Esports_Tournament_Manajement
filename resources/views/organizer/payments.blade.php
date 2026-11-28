@@ -53,12 +53,17 @@
                                     </td>
                                     <td class="p-4">
                                         @if ($reg->proof_path)
-                                            <a href="{{ asset('storage/' . $reg->proof_path) }}" target="_blank" class="text-[#1769AA] underline font-bold">
+                                            <a href="{{ route('organizer.registrations.proof',$reg) }}" target="_blank" class="text-[#1769AA] underline font-bold">
                                                 Lihat Bukti
                                             </a>
                                         @else
                                             <span class="text-slate-400 italic">Belum ada</span>
                                         @endif
+                                        @if($reg->status==='pending')
+                                            <form method="POST" action="{{ route('organizer.registrations.approve',$reg->id) }}" class="mt-2" onsubmit="return confirm('Setujui pembayaran dan pertahankan slot terreservasi?')">@csrf<button class="text-emerald-700 underline">Setujui</button></form>
+                                            <form method="POST" action="{{ route('organizer.registrations.reject',$reg->id) }}" class="mt-1 flex gap-1" onsubmit="if(!this.reason.value.trim()){const reason=prompt('Masukkan alasan penolakan (wajib):');if(reason===null)return false;this.reason.value=reason.trim()}return Boolean(this.reason.value.trim())&&confirm('Tolak pembayaran dan kembalikan slot?')">@csrf<input name="reason" maxlength="1000" placeholder="Alasan wajib" class="w-32 rounded border text-xs"><button class="text-rose-700 underline">Tolak</button></form>
+                                        @endif
+                                        @if($reg->status==='verified')<form method="POST" action="{{ route('organizer.registrations.cancel-verification',$reg) }}" class="mt-2" onsubmit="return confirm('Batalkan verifikasi dan kembalikan status ke pending?')">@csrf<button class="text-amber-700 underline">Batalkan Verifikasi</button></form>@endif
                                     </td>
                                 </tr>
                             @endforeach

@@ -10,23 +10,7 @@
 <body class="min-h-screen flex flex-col bg-[#F1F5F9] text-[#111827] font-sans selection:bg-[#1769AA] selection:text-white">
 
     <!-- Top Announcement Strip -->
-    <div class="bg-[#0A192F] text-xs text-slate-300 py-2 px-4 border-b border-[#0F2A56] hidden sm:block">
-        <div class="max-w-7xl mx-auto flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span class="font-semibold text-white">MyTournament</span> &bull; <span>Platform Turnamen Esports Indonesia</span>
-            </div>
-            <div class="flex items-center gap-4 text-[11px] font-medium text-slate-400">
-                <span>Mobile Legends</span>
-                <span>&bull;</span>
-                <span>Valorant</span>
-                <span>&bull;</span>
-                <span>Free Fire</span>
-                <span>&bull;</span>
-                <span>PUBG Mobile</span>
-            </div>
-        </div>
-    </div>
+
 
     <!-- Main Navigation Header -->
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
@@ -67,6 +51,7 @@
                 <div class="hidden md:flex items-center gap-3">
                     @auth
                         @if (auth()->user()->isOrganizer())
+                            <x-notification-panel role="organizer" />
                             <!-- Organizer Quick Link -->
                             <a href="{{ route('organizer.dashboard') }}"
                                class="mt-transition inline-flex items-center gap-2 rounded-xl bg-[#0A192F] hover:bg-[#1769AA] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-sm">
@@ -82,6 +67,7 @@
                                 </button>
                             </form>
                         @else
+                            <x-notification-panel role="captain" />
                             <!-- Captain Profile Dropdown Menu (Clean, Modern, No Sidebar Layout) -->
                             <div class="relative" id="captain-dropdown-container">
                                 <button type="button"
@@ -311,7 +297,7 @@
 
             <div class="mt-10 pt-6 border-t border-[#0F2A56] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
                 <p>&copy; {{ date('Y') }} <strong class="text-white">MyTournament</strong> &bull; Your Arena. Your Tournament.</p>
-                <p class="text-[11px]">Tugas UAS Pemrograman Framework &bull; Laravel 12 &bull; Modern Gaming Platform</p>
+                <p class="text-[11px]">Modern Gaming Platform</p>
             </div>
         </div>
     </footer>

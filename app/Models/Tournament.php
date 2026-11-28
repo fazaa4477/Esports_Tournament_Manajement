@@ -31,6 +31,12 @@ class Tournament extends Model
         'remaining_slots',
         'start_date',
         'status',
+        'closed_by_capacity',
+        'core_players_per_team',
+        'max_substitutes_per_team',
+        'open_registration_at',
+        'close_registration_at',
+        'closed_by_schedule',
     ];
 
     protected function casts(): array
@@ -41,6 +47,12 @@ class Tournament extends Model
             'max_slots' => 'integer',
             'remaining_slots' => 'integer',
             'start_date' => 'datetime',
+            'closed_by_capacity' => 'boolean',
+            'core_players_per_team' => 'integer',
+            'max_substitutes_per_team' => 'integer',
+            'open_registration_at' => 'datetime',
+            'close_registration_at' => 'datetime',
+            'closed_by_schedule' => 'boolean',
         ];
     }
 

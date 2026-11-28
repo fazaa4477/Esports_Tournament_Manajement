@@ -123,6 +123,7 @@
                 </div>
 
                 <div class="flex items-center gap-3">
+                    <x-notification-panel role="organizer" />
                     <div class="text-right hidden sm:block">
                         <p class="text-xs font-bold text-[#111827] leading-tight">{{ auth()->user()->name }}</p>
                         <p class="text-[10px] text-slate-500 font-medium">Panitia Turnamen</p>

@@ -60,13 +60,33 @@ class PublicTournamentController extends Controller
             ->with([
                 'game',
                 'organizer',
-                'teams.registration',
-                'matches' => fn ($q) => $q->with(['teamA', 'teamB', 'winner']),
-                'roundScores' => fn ($q) => $q->with('team'),
+                'teams' => fn ($q) => $q->whereHas('registration', fn ($r) => $r->whereIn('status', ['unpaid','pending','verified']))->with('registration'),
                 'announcements' => fn ($q) => $q->whereNotNull('published_at')->latest('published_at'),
             ])
             ->firstOrFail();
 
         return view('public.tournaments.show', compact('tournament'));
+    }
+
+    public function standings(string $slug): View
+    {
+        $tournament = Tournament::where('slug', $slug)->with(['game', 'roundScores.team'])->firstOrFail();
+        abort_unless($tournament->game?->scoring_type === 'points', 404);
+        $standings = $tournament->roundScores->groupBy('team_id')->map(function ($rounds) {
+            return [
+                'team' => $rounds->first()->team,
+                'placement_points' => $rounds->sum('placement_points'),
+                'kill_points' => $rounds->sum('kill_points'),
+                'total_points' => $rounds->sum('total_round_points'),
+            ];
+        })->sortByDesc('total_points')->values();
+        return view('public.tournaments.standings', compact('tournament', 'standings'));
+    }
+
+    public function bracket(string $slug): View
+    {
+        $tournament = Tournament::where('slug', $slug)->with(['game', 'matches' => fn ($query) => $query->orderBy('round_name')->orderBy('match_number')->with(['teamA','teamB','winner'])])->firstOrFail();
+        abort_unless($tournament->game?->scoring_type === 'bracket', 404);
+        return view('public.tournaments.bracket', compact('tournament'));
     }
 }

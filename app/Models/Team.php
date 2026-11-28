@@ -37,6 +37,11 @@ class Team extends Model
         return $this->hasOne(Registration::class);
     }
 
+    public function players(): HasMany
+    {
+        return $this->hasMany(TeamPlayer::class);
+    }
+
     public function roundScores(): HasMany
     {
         return $this->hasMany(RoundScore::class);

@@ -15,6 +15,7 @@ class Registration extends Model
     public const STATUS_PENDING = 'pending';
     public const STATUS_VERIFIED = 'verified';
     public const STATUS_REJECTED = 'rejected';
+    public const STATUS_EXPIRED = 'expired';
 
     protected $fillable = [
         'team_id',
@@ -25,6 +26,8 @@ class Registration extends Model
         'status',
         'rejection_note',
         'verified_at',
+        'expires_at',
+        'slot_released_at',
     ];
 
     protected function casts(): array
@@ -32,6 +35,8 @@ class Registration extends Model
         return [
             'amount_paid' => 'decimal:2',
             'verified_at' => 'datetime',
+            'expires_at' => 'datetime',
+            'slot_released_at' => 'datetime',
         ];
     }
 

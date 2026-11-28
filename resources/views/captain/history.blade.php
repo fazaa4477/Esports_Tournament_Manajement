@@ -23,11 +23,12 @@
                         <tbody class="divide-y divide-slate-100">
                             @foreach ($history as $item)
                                 @php
-                                    $reg = $item->registration;
-                                    $statusBadge = match($reg?->status) {
+                                    $team = $item->team;
+                                    $statusBadge = match($item->status) {
                                         'verified' => ['text' => 'Terverifikasi', 'class' => 'text-emerald-700 bg-emerald-50 border-emerald-200'],
                                         'pending' => ['text' => 'Pending', 'class' => 'text-amber-700 bg-amber-50 border-amber-200'],
                                         'rejected' => ['text' => 'Ditolak', 'class' => 'text-rose-700 bg-rose-50 border-rose-200'],
+                                        'expired' => ['text' => 'Kedaluwarsa', 'class' => 'text-slate-700 bg-slate-100 border-slate-300'],
                                         default => ['text' => 'Unpaid', 'class' => 'text-slate-600 bg-slate-100 border-slate-200'],
                                     };
                                 @endphp
@@ -40,8 +41,8 @@
                                         {{ $item->tournament?->game?->name }}
                                     </td>
                                     <td class="p-4">
-                                        <span class="font-extrabold text-[#111827]">{{ $item->name }}</span>
-                                        <span class="text-[10px] text-[#1769AA] font-mono ml-1">[{{ $item->tag }}]</span>
+                                        <span class="font-extrabold text-[#111827]">{{ $team?->name }}</span>
+                                        <span class="text-[10px] text-[#1769AA] font-mono ml-1">[{{ $team?->tag }}]</span>
                                     </td>
                                     <td class="p-4 text-slate-500">
                                         {{ $item->created_at ? $item->created_at->format('d M Y') : '-' }}

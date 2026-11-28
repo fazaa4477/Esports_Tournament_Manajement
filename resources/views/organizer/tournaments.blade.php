@@ -10,9 +10,7 @@
                 <h2 class="text-base font-black uppercase text-[#111827]">Daftar Turnamen</h2>
                 <p class="text-xs text-slate-500">Kelola turnamen yang dibuat oleh akun Organizer Anda.</p>
             </div>
-            <span class="text-xs text-[#1769AA] font-mono px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200">
-                Formulir CRUD Turnamen Aktif pada Tahap 6
-            </span>
+            <a href="{{ route('organizer.tournaments.create') }}" class="rounded-xl bg-[#1769AA] px-4 py-2 text-xs font-bold text-white">Buat Turnamen</a>
         </div>
 
         @if ($tournaments->isNotEmpty())
@@ -45,9 +43,13 @@
                                         </span>
                                     </td>
                                     <td class="p-4 text-right">
-                                        <a href="{{ route('tournaments.show', $t->slug) }}" class="text-xs font-bold text-[#1769AA] hover:underline">
-                                            Lihat Publik
-                                        </a>
+                                        <a href="{{ route('organizer.tournaments.show', $t->id) }}" class="text-xs font-bold text-[#1769AA] hover:underline">Detail</a>
+                                        <a href="{{ route('organizer.tournaments.edit', $t->id) }}" class="ml-2 text-xs font-bold text-slate-600 hover:underline">Edit</a>
+                                        <form action="{{ route('organizer.tournaments.destroy', $t->id) }}" method="POST" class="ml-2 inline" onsubmit="return confirm('Hapus turnamen ini? Turnamen yang memiliki riwayat atau aktivitas tidak dapat dihapus.')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-xs font-bold text-rose-600 hover:underline">Hapus</button>
+                                        </form>
                                     </td>
                                 </tr>
                             @endforeach
@@ -63,7 +65,7 @@
                 </div>
                 <h3 class="text-base font-black uppercase text-[#111827]">Belum Ada Turnamen</h3>
                 <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                    Anda belum membuat turnamen. Modul form pembuatan turnamen (Poster, Biaya, Slot, QRIS, Catatan Pembayaran) dijadwalkan pada Tahap 6.
+                    Anda belum membuat turnamen. Buat turnamen untuk mulai menerima pendaftaran.
                 </p>
             </div>
         @endif
