@@ -35,7 +35,9 @@
                                     <td class="p-4 font-bold text-[#111827]">{{ $m->tournament?->title }}</td>
                                     <td class="p-4 font-mono text-[#1769AA]">{{ $m->round_name }} #{{ $m->match_number }}</td>
                                     <td class="p-4 font-extrabold text-[#111827]">
-                                        {{ $m->teamA?->name ?? 'TBA' }} vs {{ $m->teamB?->name ?? 'TBA' }}
+                                        {{ $m->teamA?->name ?? ($m->teamASourceMatch ? 'Menunggu Pemenang '.$m->teamASourceMatch->round_name.' Match '.$m->teamASourceMatch->match_number : 'TBA') }}
+                                        vs
+                                        {{ $m->teamB?->name ?? ($m->teamBSourceMatch ? 'Menunggu Pemenang '.$m->teamBSourceMatch->round_name.' Match '.$m->teamBSourceMatch->match_number : 'TBA') }}
                                     </td>
                                     <td class="p-4 font-mono font-bold">{{ $m->score_a }} - {{ $m->score_b }}</td>
                                     <td class="p-4 font-bold text-emerald-600">{{ $m->winner?->name ?? '-' }}</td>

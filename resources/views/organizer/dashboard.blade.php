@@ -8,6 +8,9 @@
         <!-- Welcome Banner (Golrox Style Curved Navy Container) -->
         <div class="rounded-3xl bg-gradient-to-r from-[#0A192F] via-[#0F2A56] to-[#0A192F] p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
             <div class="relative z-10 max-w-2xl space-y-2">
+                <span class="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold tracking-wide text-sky-100">
+                    Tahap 6 — Dashboard &amp; Pengelolaan Turnamen Organizer
+                </span>
                 <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#38BDF8]">
                     Panel Kontrol Penyelenggara
                 </span>
@@ -110,7 +113,7 @@
                 @else
                     <div class="py-8 text-center text-xs text-slate-400">
                         <p class="font-bold text-[#111827]">Belum ada turnamen yang dibuat</p>
-                        <p class="mt-1">Modul pembuatan turnamen lengkap akan diaktifkan pada Tahap 6.</p>
+                        <p class="mt-1">Buat turnamen untuk mulai menerima pendaftaran dan mengelola kompetisi Anda.</p>
                     </div>
                 @endif
             </div>

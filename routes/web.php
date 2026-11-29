@@ -6,6 +6,7 @@ use App\Http\Controllers\Captain\DashboardController as CaptainDashboardControll
 use App\Http\Controllers\Captain\RegistrationController as CaptainRegistrationController;
 use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardController;
 use App\Http\Controllers\Organizer\TournamentController as OrganizerTournamentController;
+use App\Http\Controllers\Organizer\TournamentMatchController;
 use App\Http\Controllers\PublicTournamentController;
 use App\Http\Controllers\PaymentMediaController;
 use Illuminate\Support\Facades\Route;
@@ -65,6 +66,10 @@ Route::prefix('organizer')
         Route::get('/tournaments/{id}', [OrganizerTournamentController::class, 'show'])->name('tournaments.show');
         Route::get('/tournaments/{id}/edit', [OrganizerTournamentController::class, 'edit'])->name('tournaments.edit');
         Route::put('/tournaments/{id}', [OrganizerTournamentController::class, 'update'])->name('tournaments.update');
+        Route::post('/tournaments/{id}/reopen', [OrganizerTournamentController::class, 'reopen'])->name('tournaments.reopen');
+        Route::post('/tournaments/{tournament}/matches', [TournamentMatchController::class, 'store'])->name('tournaments.matches.store');
+        Route::put('/tournaments/{tournament}/matches/{match}', [TournamentMatchController::class, 'update'])->name('tournaments.matches.update');
+        Route::post('/tournaments/{tournament}/matches/{match}/complete', [TournamentMatchController::class, 'complete'])->name('tournaments.matches.complete');
         Route::delete('/tournaments/{id}', [OrganizerTournamentController::class, 'destroy'])->name('tournaments.destroy');
         Route::post('/registrations/{registration}/approve', [OrganizerDashboardController::class, 'approve'])->name('registrations.approve');
         Route::post('/registrations/{registration}/reject', [OrganizerDashboardController::class, 'reject'])->name('registrations.reject');

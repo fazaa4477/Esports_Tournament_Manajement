@@ -85,7 +85,7 @@ class PublicTournamentController extends Controller
 
     public function bracket(string $slug): View
     {
-        $tournament = Tournament::where('slug', $slug)->with(['game', 'matches' => fn ($query) => $query->orderBy('round_name')->orderBy('match_number')->with(['teamA','teamB','winner'])])->firstOrFail();
+        $tournament = Tournament::where('slug', $slug)->with(['game', 'matches' => fn ($query) => $query->orderBy('round_name')->orderBy('match_number')->with(['teamA','teamB','winner','teamASourceMatch','teamBSourceMatch'])])->firstOrFail();
         abort_unless($tournament->game?->scoring_type === 'bracket', 404);
         return view('public.tournaments.bracket', compact('tournament'));
     }

@@ -99,7 +99,7 @@
                     </div>
 
                     <!-- Key Metrics (Clean White Cards inside Hero) -->
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[#111827]">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-[#111827]">
                         <div class="p-3.5 rounded-xl bg-white shadow-sm border border-slate-100">
                             <span class="text-[10px] font-bold uppercase text-slate-400 block">Prize Pool</span>
                             <span class="text-sm font-black text-amber-600 font-mono">
@@ -118,11 +118,29 @@
                                 {{ $tournament->remaining_slots }} / {{ $tournament->max_slots }}
                             </span>
                         </div>
-                        <div class="p-3.5 rounded-xl bg-white shadow-sm border border-slate-100">
-                            <span class="text-[10px] font-bold uppercase text-slate-400 block">Mulai</span>
-                            <span class="text-xs font-extrabold text-[#111827]">
-                                {{ $tournament->start_date ? $tournament->start_date->format('d M Y') : 'TBA' }}
-                            </span>
+                    </div>
+
+                    <div class="rounded-2xl border border-white/20 bg-white p-4 text-[#111827] shadow-sm">
+                        <h2 class="mb-3 text-[10px] font-extrabold uppercase tracking-wider text-[#1769AA]">Jadwal Turnamen</h2>
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                            <div class="min-w-0 rounded-xl bg-slate-50 p-3">
+                                <span class="mb-1 block text-[10px] font-bold uppercase text-slate-400">Pendaftaran Dibuka</span>
+                                <time datetime="{{ $tournament->open_registration_at?->toIso8601String() }}" class="block text-xs font-extrabold text-[#111827]">
+                                    {{ $tournament->open_registration_at?->locale('id')->translatedFormat('d F Y, H:i') ?? 'Belum ditentukan' }}
+                                </time>
+                            </div>
+                            <div class="min-w-0 rounded-xl bg-slate-50 p-3">
+                                <span class="mb-1 block text-[10px] font-bold uppercase text-slate-400">Pendaftaran Ditutup</span>
+                                <time datetime="{{ $tournament->close_registration_at?->toIso8601String() }}" class="block text-xs font-extrabold text-[#111827]">
+                                    {{ $tournament->close_registration_at?->locale('id')->translatedFormat('d F Y, H:i') ?? 'Belum ditentukan' }}
+                                </time>
+                            </div>
+                            <div class="min-w-0 rounded-xl bg-slate-50 p-3">
+                                <span class="mb-1 block text-[10px] font-bold uppercase text-slate-400">Turnamen Dimulai</span>
+                                <time datetime="{{ $tournament->start_date?->toIso8601String() }}" class="block text-xs font-extrabold text-[#111827]">
+                                    {{ $tournament->start_date?->locale('id')->translatedFormat('d F Y, H:i') ?? 'Belum ditentukan' }}
+                                </time>
+                            </div>
                         </div>
                     </div>
 

@@ -20,7 +20,9 @@ class MatchModel extends Model
         'round_name',
         'match_number',
         'team_a_id',
+        'team_a_source_match_id',
         'team_b_id',
+        'team_b_source_match_id',
         'scheduled_at',
         'score_a',
         'score_b',
@@ -56,5 +58,15 @@ class MatchModel extends Model
     public function winner(): BelongsTo
     {
         return $this->belongsTo(Team::class, 'winner_team_id');
+    }
+
+    public function teamASourceMatch(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'team_a_source_match_id');
+    }
+
+    public function teamBSourceMatch(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'team_b_source_match_id');
     }
 }

@@ -296,6 +296,85 @@ class StageThreeRevisionTest extends TestCase
         $this->assertTrue($this->tournament->fresh()->closed_by_schedule);
     }
 
+    public function test_tournament_does_not_become_ongoing_before_its_start_time(): void
+    {
+        $this->tournament->update(['start_date'=>now()->addMinute(),'status'=>'open']);
+
+        app(RegistrationWorkflow::class)->syncRegistrationWindows();
+
+        $this->assertSame('open',$this->tournament->fresh()->status);
+    }
+
+    public function test_tournament_becomes_ongoing_when_start_time_is_reached(): void
+    {
+        $start=now()->startOfSecond();
+        $this->tournament->update(['start_date'=>$start,'status'=>'open']);
+        $this->travelTo($start);
+        $slots=$this->tournament->fresh()->remaining_slots;
+        $openAt=$this->tournament->fresh()->open_registration_at;
+        $closeAt=$this->tournament->fresh()->close_registration_at;
+
+        app(RegistrationWorkflow::class)->syncRegistrationWindows();
+
+        $this->assertSame('ongoing',$this->tournament->fresh()->status);
+        $this->assertSame($slots,$this->tournament->fresh()->remaining_slots);
+        $this->assertEquals($openAt,$this->tournament->fresh()->open_registration_at);
+        $this->assertEquals($closeAt,$this->tournament->fresh()->close_registration_at);
+    }
+
+    public function test_tournament_becomes_ongoing_after_its_start_time(): void
+    {
+        $this->tournament->update(['start_date'=>now()->subSecond(),'status'=>'closed']);
+
+        app(RegistrationWorkflow::class)->syncRegistrationWindows();
+
+        $this->assertSame('ongoing',$this->tournament->fresh()->status);
+    }
+
+    public function test_finished_tournament_is_not_changed_by_start_time_sync(): void
+    {
+        $this->tournament->update(['start_date'=>now()->subDay(),'status'=>'finished']);
+
+        app(RegistrationWorkflow::class)->syncRegistrationWindows();
+
+        $this->assertSame('finished',$this->tournament->fresh()->status);
+    }
+
+    public function test_finished_status_is_terminal_by_tournament_model(): void
+    {
+        $finished=new Tournament(['status'=>Tournament::STATUS_FINISHED,'start_date'=>now()->subDay()]);
+
+        $this->assertTrue($finished->isTerminal());
+    }
+
+    public function test_expiry_command_runs_the_existing_schedule_and_start_time_sync(): void
+    {
+        $this->tournament->update(['start_date'=>now(),'status'=>'open']);
+
+        $this->artisan('registrations:expire')->assertSuccessful();
+
+        $this->assertSame('ongoing',$this->tournament->fresh()->status);
+    }
+
+    public function test_public_tournament_detail_shows_all_scheduled_dates_in_indonesian_format(): void
+    {
+        $this->tournament->update([
+            'open_registration_at'=>now()->setDate(2026,12,1)->setTime(9,15),
+            'close_registration_at'=>now()->setDate(2026,12,5)->setTime(20,30),
+            'start_date'=>now()->setDate(2026,12,10)->setTime(19,0),
+        ]);
+
+        $this->get(route('tournaments.show',$this->tournament->slug))
+            ->assertOk()
+            ->assertSee('Jadwal Turnamen')
+            ->assertSee('Pendaftaran Dibuka')
+            ->assertSee('Pendaftaran Ditutup')
+            ->assertSee('Turnamen Dimulai')
+            ->assertSee($this->tournament->fresh()->open_registration_at->locale('id')->translatedFormat('d F Y, H:i'))
+            ->assertSee($this->tournament->fresh()->close_registration_at->locale('id')->translatedFormat('d F Y, H:i'))
+            ->assertSee($this->tournament->fresh()->start_date->locale('id')->translatedFormat('d F Y, H:i'));
+    }
+
     public function test_scheduler_opens_inside_registration_window_but_preserves_manual_closure(): void
     {
         $this->tournament->update([
@@ -429,7 +508,19 @@ class StageThreeRevisionTest extends TestCase
             ->assertSee('aria-expanded="false"',false)
             ->assertSee('aria-hidden="true"',false)
             ->assertSee('display:none',false)
-            ->assertSee('transform:translateX(100%)',false);
+            ->assertSee('data-notification-layer',false)
+            ->assertSee('overflow:clip',false)
+            ->assertSee('display:contents',false)
+            ->assertSee('width:min(500px,100vw)',false)
+            ->assertSee('height:100dvh',false)
+            ->assertSee('value="unread">Belum dibaca',false)
+            ->assertSee('value="read">Sudah dibaca',false)
+            ->assertSee('document.body.appendChild(layer)',false)
+            ->assertSee("drawer.style.transform='translateX(0)'",false)
+            ->assertSee("overlay.addEventListener('click'",false)
+            ->assertSee("event.key==='Escape'",false)
+            ->assertSee("filter.addEventListener('change',applyFilter)",false)
+            ->assertSee("card.style.display=matches?'block':'none'",false);
         $url=$this->captain->notifications()->first()->data['url'];
         $this->assertStringContainsString('registration='.$registration->id,$url);
         $notification=$this->captain->notifications()->first();
@@ -444,7 +535,130 @@ class StageThreeRevisionTest extends TestCase
             ->assertSee('data-notification-overlay',false)
             ->assertSee('aria-expanded="false"',false)
             ->assertSee('display:none',false)
-            ->assertSee('transform:translateX(100%)',false);
+            ->assertSee('data-notification-layer',false)
+            ->assertSee('overflow:clip',false)
+            ->assertSee('display:contents',false)
+            ->assertSee('width:min(500px,100vw)',false)
+            ->assertSee('height:100dvh',false)
+            ->assertSee('document.body.appendChild(layer)',false);
+    }
+
+    public function test_reject_is_first_in_drawer_latest_eight_and_all_history_is_available(): void
+    {
+        $events=[
+            'proof_uploaded','approved','expired','verification_cancelled','proof_uploaded',
+            'approved','rejected','expired','verification_cancelled','rejected',
+        ];
+
+        foreach ($events as $index=>$event) {
+            $createdAt=now()->subMinutes(count($events)-$index);
+            $this->captain->notifications()->create([
+                'id'=>(string) Str::uuid(),
+                'type'=>TournamentUpdateNotification::class,
+                'data'=>[
+                    'event'=>$event,
+                    'registration_id'=>100+$index,
+                    'invoice_code'=>sprintf('NOTICE-%02d',$index),
+                    'tournament'=>'Regression Cup',
+                    'reason'=>$event==='rejected'?'Bukti tidak terbaca':null,
+                    'url'=>route('captain.payments'),
+                ],
+                'read_at'=>$index%2===0?$createdAt:null,
+                'created_at'=>$createdAt,
+                'updated_at'=>$createdAt,
+            ]);
+        }
+
+        $otherCaptain=User::create(['name'=>'Another Captain','email'=>'another-captain-history@example.test','password'=>'password','role'=>'captain']);
+        $otherCaptain->notifications()->create([
+            'id'=>(string) Str::uuid(),'type'=>TournamentUpdateNotification::class,
+            'data'=>['event'=>'rejected','invoice_code'=>'FOREIGN-CAPTAIN','tournament'=>'Private Cup','url'=>'/'],
+        ]);
+        $this->organizer->notifications()->create([
+            'id'=>(string) Str::uuid(),'type'=>TournamentUpdateNotification::class,
+            'data'=>['event'=>'proof_uploaded','invoice_code'=>'FOREIGN-ORGANIZER','tournament'=>'Organizer Cup','url'=>'/'],
+        ]);
+
+        $drawer=$this->actingAs($this->captain)->get(route('home'))->assertOk()
+            ->assertSee('Pembayaran ditolak')
+            ->assertSee('Alasan:')
+            ->assertSee('NOTICE-09')
+            ->assertSee('NOTICE-08')
+            ->assertDontSee('NOTICE-00')
+            ->assertDontSee('NOTICE-01')
+            ->assertDontSee('FOREIGN-CAPTAIN')
+            ->assertDontSee('FOREIGN-ORGANIZER')
+            ->assertSee('5 belum dibaca')
+            ->assertSee('value="all">Semua',false)
+            ->assertSee('value="unread">Belum dibaca',false)
+            ->assertSee('value="read">Sudah dibaca',false)
+            ->assertSee('data-read="true"',false)
+            ->assertSee('data-read="false"',false)
+            ->assertSee('Bukti pembayaran diunggah')
+            ->assertSee('Pembayaran disetujui')
+            ->assertSee('Pembayaran ditolak')
+            ->assertSee('Pembayaran kedaluwarsa')
+            ->assertSee('Verifikasi dibatalkan');
+
+        $this->assertSame(8,substr_count($drawer->getContent(),'data-notification-card data-read='));
+        $this->assertLessThan(strpos($drawer->getContent(),'NOTICE-08'),strpos($drawer->getContent(),'NOTICE-09'));
+
+        $history=$this->actingAs($this->captain)->get(route('captain.notifications'))->assertOk();
+        for ($index=0;$index<count($events);$index++) {
+            $history->assertSee(sprintf('NOTICE-%02d',$index));
+        }
+        $history->assertDontSee('FOREIGN-CAPTAIN')->assertDontSee('FOREIGN-ORGANIZER');
+        $this->assertLessThan(strpos($history->getContent(),'NOTICE-08'),strpos($history->getContent(),'NOTICE-09'));
+    }
+
+    public function test_organizer_drawer_and_history_only_show_organizer_notifications(): void
+    {
+        $this->organizer->notifications()->create([
+            'id'=>(string) Str::uuid(),'type'=>TournamentUpdateNotification::class,
+            'data'=>['event'=>'proof_uploaded','invoice_code'=>'OWN-ORGANIZER','tournament'=>'Organizer Cup','url'=>'/'],
+        ]);
+        $this->captain->notifications()->create([
+            'id'=>(string) Str::uuid(),'type'=>TournamentUpdateNotification::class,
+            'data'=>['event'=>'rejected','invoice_code'=>'PRIVATE-CAPTAIN','tournament'=>'Captain Cup','url'=>'/'],
+        ]);
+
+        $this->actingAs($this->organizer)->get(route('organizer.dashboard'))
+            ->assertOk()->assertSee('OWN-ORGANIZER')->assertDontSee('PRIVATE-CAPTAIN');
+        $this->actingAs($this->organizer)->get(route('organizer.notifications'))
+            ->assertOk()->assertSee('OWN-ORGANIZER')->assertDontSee('PRIVATE-CAPTAIN');
+    }
+
+    public function test_notification_panel_lists_read_and_unread_history_for_current_user_only(): void
+    {
+        $createNotification=function (User $recipient,string $invoice,?\Illuminate\Support\Carbon $readAt=null) {
+            return $recipient->notifications()->create([
+                'id'=>(string) Str::uuid(),
+                'type'=>TournamentUpdateNotification::class,
+                'data'=>['event'=>'approved','invoice_code'=>$invoice,'tournament'=>'History Cup','url'=>'/unused'],
+                'read_at'=>$readAt,
+            ]);
+        };
+
+        $olderRead=$createNotification($this->captain,'READ-CAPTAIN-INV',now());
+        $olderRead->forceFill(['created_at'=>now()->subMinutes(5)])->save();
+        $createNotification($this->captain,'NEW-CAPTAIN-INV');
+
+        $anotherCaptain=User::create(['name'=>'Other Captain','email'=>'other-captain-notif@example.test','password'=>'password','role'=>'captain']);
+        $createNotification($anotherCaptain,'FOREIGN-CAPTAIN-INV');
+        $createNotification($this->organizer,'FOREIGN-ORGANIZER-INV');
+
+        $response=$this->actingAs($this->captain)->get(route('home'))->assertOk()
+            ->assertSee('1 belum dibaca')
+            ->assertSee('READ-CAPTAIN-INV')
+            ->assertSee('NEW-CAPTAIN-INV')
+            ->assertDontSee('FOREIGN-CAPTAIN-INV')
+            ->assertDontSee('FOREIGN-ORGANIZER-INV');
+
+        $this->assertLessThan(
+            strpos($response->getContent(),'READ-CAPTAIN-INV'),
+            strpos($response->getContent(),'NEW-CAPTAIN-INV'),
+            'Notifikasi terbaru harus tampil sebelum notifikasi lama.'
+        );
     }
 
     public function test_organizer_can_delete_only_an_empty_tournament(): void

@@ -54,11 +54,11 @@
                     </div>
                     <div>
                         <h3 class="text-base font-bold text-[#0A192F]">Pendaftaran Tim &amp; Turnamen</h3>
-                        <p class="text-xs text-slate-500">Dijadwalkan pada Tahap 4</p>
+                        <p class="text-xs text-slate-500">Kelola tim dan pendaftaran turnamen Anda.</p>
                     </div>
                 </div>
                 <p class="mt-4 text-sm text-slate-600 leading-relaxed">
-                    Daftar turnamen yang diikuti, form pengisian tim &amp; roster, serta riwayat pendaftaran akan ditampilkan di bagian ini setelah modul Tahap 4 diaktifkan.
+                    Gunakan menu Tim Saya untuk melihat pendaftaran, mengelola roster, dan memeriksa riwayat turnamen.
                 </p>
             </div>
 
@@ -69,11 +69,11 @@
                     </div>
                     <div>
                         <h3 class="text-base font-bold text-[#0A192F]">Invoice &amp; Bukti Pembayaran</h3>
-                        <p class="text-xs text-slate-500">Dijadwalkan pada Tahap 4 &amp; 5</p>
+                        <p class="text-xs text-slate-500">Pantau tagihan dan status pembayaran turnamen.</p>
                     </div>
                 </div>
                 <p class="mt-4 text-sm text-slate-600 leading-relaxed">
-                    Informasi biaya pendaftaran, QRIS penyelenggara, unggah bukti transfer, dan status verifikasi pembayaran akan tersedia di sini.
+                    Gunakan menu Pembayaran untuk melihat invoice, membuka QRIS, mengirim bukti bayar, dan memantau verifikasi.
                 </p>
             </div>
         </div>

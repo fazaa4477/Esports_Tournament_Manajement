@@ -24,7 +24,7 @@ class RegistrationController extends Controller
         return view('captain.registration-create', compact('tournament'));
     }
 
-    public function notifications(Request $request): View { return view('shared.notifications',['items'=>$request->user()->notifications()->latest()->paginate(15),'role'=>'captain']); }
+    public function notifications(Request $request): View { return view('shared.notifications',['items'=>$request->user()->notifications()->orderByDesc('created_at')->orderByDesc('id')->paginate(15),'role'=>'captain']); }
     public function openNotification(Request $request, string $notification): RedirectResponse
     {
         $item = $request->user()->notifications()->whereKey($notification)->firstOrFail();

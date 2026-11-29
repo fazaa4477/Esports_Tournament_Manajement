@@ -10,7 +10,7 @@
         <label class="text-sm font-semibold sm:col-span-2">Nama turnamen<input name="title" required maxlength="255" value="{{ old('title',$tournament->title) }}" class="{{ $input }}"></label>
         <label class="text-sm font-semibold">Biaya pendaftaran<input name="entry_fee" type="number" min="0" step="1000" required value="{{ old('entry_fee',$tournament->entry_fee) }}" class="{{ $input }}"></label>
         <label class="text-sm font-semibold">Prize pool<input name="prize_pool" type="number" min="0" step="1000" required value="{{ old('prize_pool',$tournament->prize_pool) }}" class="{{ $input }}"></label>
-        <label class="text-sm font-semibold">Status<select name="status" required class="{{ $input }}">@foreach(['open','closed','ongoing','finished'] as $status)<option value="{{ $status }}" @selected(old('status',$tournament->status?:'open')===$status)>{{ ucfirst($status) }}</option>@endforeach</select></label>
+        <label class="text-sm font-semibold">Status<select id="tournament-status" name="status" required class="{{ $input }}">@foreach(['open','closed','ongoing','finished'] as $status)<option value="{{ $status }}" @disabled($status==='finished' && !($canFinish ?? false) && $tournament->status!=='finished') @selected(old('status',$tournament->status?:'open')===$status)>{{ ucfirst($status) }}</option>@endforeach</select><span id="ongoing-status-help" class="mt-1 hidden text-xs font-normal text-amber-700">Status ongoing tersedia setelah jadwal mulai tercapai.</span><span class="mt-1 block text-xs font-normal text-slate-500">Status finished tersedia setelah seluruh pertandingan selesai.</span></label>
     </div></section>
     <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"><h2 class="text-sm font-black uppercase text-[#1769AA]">2. Game dan Kapasitas Tim/Pemain</h2><div class="grid gap-4 sm:grid-cols-2">
         <label class="text-sm font-semibold sm:col-span-2">Game<select name="game_id" required class="{{ $input }}"><option value="">Pilih game</option>@foreach($games as $game)<option value="{{ $game->id }}" @selected(old('game_id',$tournament->game_id)==$game->id)>{{ $game->name }}</option>@endforeach</select></label>
@@ -28,4 +28,25 @@
     <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"><h2 class="text-sm font-black uppercase text-[#1769AA]">6. Deskripsi dan Catatan</h2><label class="block text-sm font-semibold">Deskripsi turnamen<textarea name="description" rows="5" required maxlength="10000" class="{{ $input }}">{{ old('description',$tournament->description) }}</textarea></label><label class="block text-sm font-semibold">Catatan Pembayaran (opsional)<textarea name="payment_notes" rows="3" maxlength="5000" class="{{ $input }}">{{ old('payment_notes',$tournament->payment_notes) }}</textarea></label></section>
     <button class="rounded-xl bg-[#1769AA] px-6 py-3 text-sm font-bold text-white hover:bg-[#12588f]">Simpan Turnamen</button>
 </form>
+<script>
+    (() => {
+        const startInput = document.querySelector('input[name="start_date"]');
+        const statusSelect = document.getElementById('tournament-status');
+        const ongoingOption = statusSelect?.querySelector('option[value="ongoing"]');
+        const help = document.getElementById('ongoing-status-help');
+        if (!startInput || !ongoingOption || !statusSelect) return;
+
+        const syncOngoingAvailability = () => {
+            const start = startInput.value ? new Date(startInput.value) : null;
+            const startsInFuture = !start || start.getTime() > Date.now();
+            ongoingOption.disabled = startsInFuture;
+            help?.classList.toggle('hidden', !startsInFuture);
+            if (startsInFuture && statusSelect.value === 'ongoing') statusSelect.value = 'open';
+        };
+
+        startInput.addEventListener('input', syncOngoingAvailability);
+        startInput.addEventListener('change', syncOngoingAvailability);
+        syncOngoingAvailability();
+    })();
+</script>
 @endsection

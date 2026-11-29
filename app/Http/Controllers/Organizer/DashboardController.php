@@ -16,7 +16,7 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function notifications(Request $request): View { return view('shared.notifications',['items'=>$request->user()->notifications()->latest()->paginate(15),'role'=>'organizer']); }
+    public function notifications(Request $request): View { return view('shared.notifications',['items'=>$request->user()->notifications()->orderByDesc('created_at')->orderByDesc('id')->paginate(15),'role'=>'organizer']); }
     public function index(Request $request): View
     {
         $user = $request->user();
@@ -26,8 +26,18 @@ class DashboardController extends Controller
             ->whereIn('status', ['open', 'ongoing'])
             ->count();
 
-        $pendingPayments = Registration::whereHas('tournament', fn ($q) => $q->where('organizer_id', $user->id))
-            ->where('status', 'pending')
+        $pendingPayments = Registration::where('status', 'pending')
+            ->whereHas('tournament', function ($query) use ($user) {
+                $query->where('organizer_id', $user->id)
+                    ->where('start_date', '>', now())
+                    ->where(function ($status) {
+                        $status->where('status', Tournament::STATUS_OPEN)
+                            ->orWhere(function ($capacityClosed) {
+                                $capacityClosed->where('status', Tournament::STATUS_CLOSED)
+                                    ->where('closed_by_capacity', true);
+                            });
+                    });
+            })
             ->count();
 
         $verifiedTeams = Registration::whereHas('tournament', fn ($q) => $q->where('organizer_id', $user->id))
@@ -36,13 +46,13 @@ class DashboardController extends Controller
 
         $recentTournaments = Tournament::where('organizer_id', $user->id)
             ->with('game')
-            ->latest()
+            ->orderByDesc('created_at')->orderByDesc('id')
             ->take(5)
             ->get();
 
         $recentRegistrations = Registration::whereHas('tournament', fn ($q) => $q->where('organizer_id', $user->id))
             ->with(['team', 'tournament'])
-            ->latest()
+            ->orderByDesc('created_at')->orderByDesc('id')
             ->take(5)
             ->get();
 
@@ -98,8 +108,8 @@ class DashboardController extends Controller
             $reg = Registration::whereKey($registration->id)->lockForUpdate()->firstOrFail();
             $tournament = Tournament::whereKey($reg->tournament_id)->lockForUpdate()->firstOrFail();
             abort_unless($tournament->organizer_id === $request->user()->id, 404);
+            $this->ensureVerificationWindowIsOpen($tournament);
             abort_unless($reg->status === 'verified', 422, 'Hanya pembayaran terverifikasi yang dapat dibatalkan.');
-            abort_if(in_array($tournament->status, ['ongoing','finished'], true), 422, 'Verifikasi tidak dapat dibatalkan setelah turnamen dimulai.');
             $reg->update(['status' => 'pending', 'verified_at' => null]);
             RegistrationLog::create(['registration_id'=>$reg->id,'user_id'=>$request->user()->id,'old_status'=>'verified','new_status'=>'pending','note'=>'Verifikasi pembayaran dibatalkan oleh Organizer']);
             $reg->team->captain->notify(new TournamentUpdateNotification('verification_cancelled', $reg));
@@ -113,6 +123,7 @@ class DashboardController extends Controller
             $reg=Registration::whereKey($registration->id)->lockForUpdate()->firstOrFail();
             $t=Tournament::whereKey($reg->tournament_id)->lockForUpdate()->firstOrFail();
             abort_unless($t->organizer_id===$request->user()->id,404);
+            $this->ensureVerificationWindowIsOpen($t);
             abort_unless($reg->status==='pending',422,'Status registrasi tidak lagi menunggu verifikasi.');
             $old=$reg->status;
             if($approve){$reg->update(['status'=>'verified','verified_at'=>now()]);}
@@ -126,6 +137,22 @@ class DashboardController extends Controller
         return back()->with('success',$approve?'Pembayaran disetujui.':'Pembayaran ditolak; slot dikembalikan satu kali.');
     }
 
+    private function ensureVerificationWindowIsOpen(Tournament $tournament): void
+    {
+        abort_if(
+            $tournament->start_date && now()->greaterThanOrEqualTo($tournament->start_date),
+            422,
+            'Verifikasi pembayaran telah dikunci karena turnamen sudah dimulai.'
+        );
+
+        abort_unless(
+            $tournament->status === Tournament::STATUS_OPEN
+                || ($tournament->status === Tournament::STATUS_CLOSED && $tournament->closed_by_capacity),
+            422,
+            'Verifikasi pembayaran hanya tersedia saat turnamen dibuka atau ditutup otomatis karena slot penuh.'
+        );
+    }
+
     public function openNotification(Request $request,string $notification): RedirectResponse
     {
         $item=$request->user()->notifications()->whereKey($notification)->firstOrFail(); $item->markAsRead();
@@ -136,7 +163,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $matches = MatchModel::whereHas('tournament', fn ($q) => $q->where('organizer_id', $user->id))
-            ->with(['tournament.game', 'teamA', 'teamB', 'winner'])
+            ->with(['tournament.game', 'teamA', 'teamB', 'winner', 'teamASourceMatch', 'teamBSourceMatch'])
             ->latest()
             ->paginate(15);
 

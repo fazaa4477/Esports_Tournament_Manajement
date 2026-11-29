@@ -10,9 +10,6 @@
                 <h2 class="text-base font-black uppercase text-[#111827]">Antrean Pembayaran</h2>
                 <p class="text-xs text-slate-500">Daftar bukti transfer QRIS pendaftaran tim yang perlu diverifikasi.</p>
             </div>
-            <span class="text-xs text-emerald-700 font-mono px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                Logika Verifikasi &amp; Slot Locking Aktif pada Tahap 5
-            </span>
         </div>
 
         @if ($registrations->isNotEmpty())
@@ -32,6 +29,15 @@
                         <tbody class="divide-y divide-slate-100">
                             @foreach ($registrations as $reg)
                                 @php
+                                    $tournament = $reg->tournament;
+                                    $verificationAvailable = $tournament
+                                        && ($tournament->status === \App\Models\Tournament::STATUS_OPEN
+                                            || ($tournament->status === \App\Models\Tournament::STATUS_CLOSED && $tournament->closed_by_capacity))
+                                        && $tournament->start_date
+                                        && now()->lt($tournament->start_date);
+                                    $verificationLocked = $tournament
+                                        && $tournament->start_date
+                                        && now()->greaterThanOrEqualTo($tournament->start_date);
                                     $badge = match($reg->status) {
                                         'verified' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
                                         'pending' => 'bg-amber-50 text-amber-700 border-amber-200',
@@ -59,11 +65,21 @@
                                         @else
                                             <span class="text-slate-400 italic">Belum ada</span>
                                         @endif
-                                        @if($reg->status==='pending')
+                                        @if($verificationAvailable && $reg->status==='pending')
                                             <form method="POST" action="{{ route('organizer.registrations.approve',$reg->id) }}" class="mt-2" onsubmit="return confirm('Setujui pembayaran dan pertahankan slot terreservasi?')">@csrf<button class="text-emerald-700 underline">Setujui</button></form>
                                             <form method="POST" action="{{ route('organizer.registrations.reject',$reg->id) }}" class="mt-1 flex gap-1" onsubmit="if(!this.reason.value.trim()){const reason=prompt('Masukkan alasan penolakan (wajib):');if(reason===null)return false;this.reason.value=reason.trim()}return Boolean(this.reason.value.trim())&&confirm('Tolak pembayaran dan kembalikan slot?')">@csrf<input name="reason" maxlength="1000" placeholder="Alasan wajib" class="w-32 rounded border text-xs"><button class="text-rose-700 underline">Tolak</button></form>
                                         @endif
-                                        @if($reg->status==='verified')<form method="POST" action="{{ route('organizer.registrations.cancel-verification',$reg) }}" class="mt-2" onsubmit="return confirm('Batalkan verifikasi dan kembalikan status ke pending?')">@csrf<button class="text-amber-700 underline">Batalkan Verifikasi</button></form>@endif
+                                        @if($verificationAvailable && $reg->status==='verified')<form method="POST" action="{{ route('organizer.registrations.cancel-verification',$reg) }}" class="mt-2" onsubmit="return confirm('Batalkan verifikasi dan kembalikan status ke pending?')">@csrf<button class="text-amber-700 underline">Batalkan Verifikasi</button></form>@endif
+                                        @if($verificationLocked || ($tournament && in_array($tournament->status, ['ongoing', 'finished'], true)))
+                                            <p class="mt-2 max-w-xs rounded-lg border border-amber-200 bg-amber-50 p-2 text-[11px] leading-relaxed text-amber-900">
+                                                <span class="font-bold">Verifikasi Pembayaran Dikunci</span><br>
+                                                Turnamen telah dimulai. Approve, Reject, dan Cancel Verification tidak dapat dilakukan lagi.<br>
+                                                Jadwal mulai: {{ $tournament->start_date?->format('d M Y, H:i') ?? '—' }}.
+                                                @if($tournament->status !== 'finished')<span class="mt-1 block text-amber-800">Jika jadwal tertunda, perbarui jadwal mulai lalu buka kembali turnamen. Mengubah status menjadi open saja tidak cukup jika waktu mulai masih di masa lalu.</span>@endif
+                                            </p>
+                                        @elseif($tournament && $tournament->status !== \App\Models\Tournament::STATUS_OPEN && in_array($reg->status, ['pending', 'verified'], true))
+                                            <p class="mt-2 text-[11px] text-slate-500">Aksi verifikasi tersedia kembali setelah turnamen dibuka dan jadwal mulai masih di masa mendatang.</p>
+                                        @endif
                                     </td>
                                 </tr>
                             @endforeach

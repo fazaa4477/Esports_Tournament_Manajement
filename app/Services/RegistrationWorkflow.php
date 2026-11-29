@@ -18,11 +18,25 @@ class RegistrationWorkflow
     public function syncRegistrationWindows(): int
     {
         $changed = 0;
-        Tournament::whereNotNull('open_registration_at')->whereNotNull('close_registration_at')->pluck('id')->each(function ($id) use (&$changed) {
+        $now = now();
+        Tournament::where(function ($query) use ($now) {
+            $query->where(function ($window) {
+                $window->whereNotNull('open_registration_at')->whereNotNull('close_registration_at');
+            })->orWhere(function ($started) use ($now) {
+                $started->whereNotNull('start_date')->where('start_date', '<=', $now);
+            });
+        })->pluck('id')->each(function ($id) use (&$changed) {
             $wasChanged = DB::transaction(function () use ($id) {
                 $tournament = Tournament::whereKey($id)->lockForUpdate()->first();
-                if (! $tournament || in_array($tournament->status, [Tournament::STATUS_ONGOING, Tournament::STATUS_FINISHED], true)) return false;
+                if (! $tournament || $tournament->status === Tournament::STATUS_ONGOING || $tournament->isTerminal()) return false;
                 $now = now();
+
+                if ($tournament->start_date && $now->gte($tournament->start_date)) {
+                    $tournament->status = Tournament::STATUS_ONGOING;
+                    $tournament->save();
+                    return true;
+                }
+
                 if ($now->lt($tournament->open_registration_at)) {
                     if ($tournament->status === Tournament::STATUS_OPEN || $tournament->closed_by_schedule) {
                         $tournament->status = Tournament::STATUS_CLOSED;

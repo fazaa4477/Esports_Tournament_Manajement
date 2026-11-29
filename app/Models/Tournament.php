@@ -90,4 +90,9 @@ class Tournament extends Model
     {
         return $this->hasMany(Announcement::class);
     }
+
+    public function isTerminal(): bool
+    {
+        return $this->status === self::STATUS_FINISHED;
+    }
 }
