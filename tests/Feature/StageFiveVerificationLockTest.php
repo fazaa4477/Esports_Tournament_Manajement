@@ -130,7 +130,7 @@ class StageFiveVerificationLockTest extends TestCase
             'close_registration_at' => now()->addDays(2)->format('Y-m-d H:i:s'), 'status' => 'open', 'payment_notes' => '',
         ];
         $this->actingAs($this->organizer)->put(route('organizer.tournaments.update', $this->tournament), $payload)->assertRedirect();
-        $this->assertSame('open', $this->tournament->fresh()->status);
+        $this->assertSame('upcoming', $this->tournament->fresh()->status);
         $this->actingAs($this->organizer)->get(route('organizer.tournaments.show', $this->tournament))
             ->assertOk()->assertSee('Verifikasi Pembayaran Aktif Kembali');
         $this->actingAs($this->organizer)->post(route('organizer.registrations.approve', $registration))->assertRedirect();

@@ -14,6 +14,8 @@ class RoundScore extends Model
         'tournament_id',
         'team_id',
         'round_number',
+        'placement_rank',
+        'kill_count',
         'placement_points',
         'kill_points',
         'total_round_points',
@@ -23,6 +25,8 @@ class RoundScore extends Model
     {
         return [
             'round_number' => 'integer',
+            'placement_rank' => 'integer',
+            'kill_count' => 'integer',
             'placement_points' => 'integer',
             'kill_points' => 'integer',
             'total_round_points' => 'integer',

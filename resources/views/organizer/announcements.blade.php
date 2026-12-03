@@ -5,14 +5,13 @@
 
 @section('content')
     <div class="space-y-6">
+        @if (session('success'))<div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{{ session('success') }}</div>@endif
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h2 class="text-base font-black uppercase text-[#111827]">Pengumuman Penyelenggara</h2>
                 <p class="text-xs text-slate-500">Publikasikan informasi penting, jadwal tanding, dan aturan untuk peserta.</p>
             </div>
-            <span class="text-xs text-purple-700 font-mono px-3 py-1.5 rounded-xl bg-purple-50 border border-purple-200">
-                CRUD Pengumuman &amp; Draft Aktif pada Tahap 8
-            </span>
+            <a href="{{ route('organizer.announcements.create') }}" class="inline-flex items-center gap-2 rounded-xl bg-[#1769AA] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#145b91]"><i data-lucide="plus" class="h-4 w-4"></i> Buat Pengumuman</a>
         </div>
 
         @if ($announcements->isNotEmpty())
@@ -27,6 +26,11 @@
                         </div>
                         <h3 class="text-base font-black text-[#111827]">{{ $ann->title }}</h3>
                         <p class="text-xs text-slate-600 leading-relaxed">{{ $ann->content }}</p>
+                        <div class="flex flex-wrap gap-2 pt-2">
+                            <a href="{{ route('organizer.announcements.edit', $ann) }}" class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Edit</a>
+                            @if ($ann->isPublished()) <a href="{{ route('announcements.show', $ann) }}" class="rounded-lg border border-blue-200 px-3 py-2 text-xs font-bold text-[#1769AA] hover:bg-blue-50">Lihat Publik</a> @endif
+                            <form method="POST" action="{{ route('organizer.announcements.destroy', $ann) }}" onsubmit="return confirm('Hapus pengumuman ini?')">@csrf @method('DELETE')<button class="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50">Hapus</button></form>
+                        </div>
                     </div>
                 @endforeach
             </div>
@@ -37,9 +41,7 @@
                     <i data-lucide="megaphone" class="w-7 h-7"></i>
                 </div>
                 <h3 class="text-base font-black uppercase text-[#111827]">Belum Ada Pengumuman</h3>
-                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                    Fitur pembuatan pengumuman turnamen dan opsi simpan draft dijadwalkan pada Tahap 8.
-                </p>
+                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">Mulai dengan membuat pengumuman untuk turnamen yang kamu kelola.</p>
             </div>
         @endif
     </div>

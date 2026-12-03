@@ -8,9 +8,6 @@
         <!-- Welcome Banner (Golrox Style Curved Navy Container) -->
         <div class="rounded-3xl bg-gradient-to-r from-[#0A192F] via-[#0F2A56] to-[#0A192F] p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
             <div class="relative z-10 max-w-2xl space-y-2">
-                <span class="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold tracking-wide text-sky-100">
-                    Tahap 6 — Dashboard &amp; Pengelolaan Turnamen Organizer
-                </span>
                 <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#38BDF8]">
                     Panel Kontrol Penyelenggara
                 </span>
@@ -104,8 +101,11 @@
                                     <h4 class="font-bold text-[#111827]">{{ $t->title }}</h4>
                                     <p class="text-[11px] text-slate-500">{{ $t->game?->name }} &bull; Sisa Slot: {{ $t->remaining_slots }}/{{ $t->max_slots }}</p>
                                 </div>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase border {{ $t->status === 'open' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-200' }}">
-                                    {{ $t->status }}
+                                <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase border {{ $t->status === 'upcoming' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-slate-100 text-slate-700 border-slate-200' }}">
+                                    Kompetisi {{ $t->status }}
+                                </span>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase border {{ $t->registration_status === 'open' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-200' }}">
+                                    Pendaftaran {{ $t->registration_status }}
                                 </span>
                             </div>
                         @endforeach

@@ -196,7 +196,7 @@ class OrganizerTournamentLifecycleTest extends TestCase
         $match = MatchModel::create(['tournament_id'=>$this->tournament->id,'round_name'=>'Final','status'=>'scheduled']);
         $this->actingAs($this->organizer)->put(route('organizer.tournaments.update',$this->tournament),$payload)
             ->assertSessionHasErrors('status');
-        $this->assertSame('open',$this->tournament->fresh()->status);
+        $this->assertSame('upcoming',$this->tournament->fresh()->status);
 
         $match->update(['status'=>MatchModel::STATUS_COMPLETED]);
         $this->actingAs($this->organizer)->get(route('organizer.tournaments.edit',$this->tournament))
@@ -216,7 +216,7 @@ class OrganizerTournamentLifecycleTest extends TestCase
         ]);
         $log = RegistrationLog::create(['registration_id'=>$registration->id,'user_id'=>$captain->id,'new_status'=>'verified','note'=>'Keep this history']);
         $this->actingAs($this->organizer)->post(route('organizer.tournaments.reopen',$this->tournament))->assertStatus(422);
-        $this->assertSame('open',$this->tournament->fresh()->status);
+        $this->assertSame('upcoming',$this->tournament->fresh()->status);
         $this->tournament->update(['status'=>'finished']);
         $remainingSlots = $this->tournament->remaining_slots;
 

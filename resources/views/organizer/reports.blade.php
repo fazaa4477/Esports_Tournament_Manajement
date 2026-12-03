@@ -10,9 +10,6 @@
                 <h2 class="text-base font-black uppercase text-[#111827]">Laporan Kompetisi &amp; Keuangan</h2>
                 <p class="text-xs text-slate-500">Ekspor data pendaftaran, pembayaran, pertandingan, dan klasemen dalam format CSV.</p>
             </div>
-            <span class="text-xs text-emerald-700 font-mono px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                Ekspor CSV Aktif pada Tahap 8
-            </span>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -25,9 +22,10 @@
                     <h3 class="text-sm font-black uppercase text-[#111827]">Data Pendaftaran</h3>
                     <p class="text-xs text-slate-500 mt-1">Daftar tim, captain, tag, nomor WhatsApp, dan susunan roster pemain.</p>
                 </div>
-                <button disabled class="w-full py-2 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-400 cursor-not-allowed">
-                    CSV Pendaftaran (Tahap 8)
-                </button>
+                <form method="GET" data-report-export-form data-report-type="registrations" action="{{ route('organizer.reports.registrations', '__ID__') }}" class="space-y-2">
+                    <label class="sr-only">Pilih turnamen</label><select data-report-tournament name="tournament" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-xs" required><option value="">Pilih turnamen</option>@foreach ($tournaments as $tournament)<option value="{{ $tournament->id }}">{{ $tournament->title }}</option>@endforeach</select>
+                    <button class="w-full rounded-xl bg-[#1769AA] py-2 text-[11px] font-bold text-white hover:bg-[#145b91]" @disabled($tournaments->isEmpty())>Unduh CSV Pendaftaran</button>
+                </form>
             </div>
 
             <!-- 2. Data Pembayaran -->
@@ -39,9 +37,7 @@
                     <h3 class="text-sm font-black uppercase text-[#111827]">Data Pembayaran</h3>
                     <p class="text-xs text-slate-500 mt-1">Kode invoice, nominal biaya, status verifikasi, dan timestamp.</p>
                 </div>
-                <button disabled class="w-full py-2 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-400 cursor-not-allowed">
-                    CSV Pembayaran (Tahap 8)
-                </button>
+                <form method="GET" data-report-export-form data-report-type="payments" action="{{ route('organizer.reports.payments', '__ID__') }}" class="space-y-2"><label class="sr-only">Pilih turnamen</label><select data-report-tournament name="tournament" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-xs" required><option value="">Pilih turnamen</option>@foreach ($tournaments as $tournament)<option value="{{ $tournament->id }}">{{ $tournament->title }}</option>@endforeach</select><button class="w-full rounded-xl bg-[#1769AA] py-2 text-[11px] font-bold text-white hover:bg-[#145b91]" @disabled($tournaments->isEmpty())>Unduh CSV Pembayaran</button></form>
             </div>
 
             <!-- 3. Data Pertandingan -->
@@ -53,9 +49,7 @@
                     <h3 class="text-sm font-black uppercase text-[#111827]">Data Pertandingan</h3>
                     <p class="text-xs text-slate-500 mt-1">Skor bracket tim A vs tim B, pemenang ronde, dan jadwal match.</p>
                 </div>
-                <button disabled class="w-full py-2 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-400 cursor-not-allowed">
-                    CSV Pertandingan (Tahap 8)
-                </button>
+                <form method="GET" data-report-export-form data-report-type="matches" action="{{ route('organizer.reports.matches', '__ID__') }}" class="space-y-2"><label class="sr-only">Pilih turnamen</label><select data-report-tournament name="tournament" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-xs" required><option value="">Pilih turnamen</option>@foreach ($tournaments as $tournament)<option value="{{ $tournament->id }}">{{ $tournament->title }}</option>@endforeach</select><button class="w-full rounded-xl bg-[#1769AA] py-2 text-[11px] font-bold text-white hover:bg-[#145b91]" @disabled($tournaments->isEmpty())>Unduh CSV Pertandingan</button></form>
             </div>
 
             <!-- 4. Data Klasemen -->
@@ -67,10 +61,18 @@
                     <h3 class="text-sm font-black uppercase text-[#111827]">Data Klasemen</h3>
                     <p class="text-xs text-slate-500 mt-1">Placement points, kill points, WWCD / Booyah, dan total poin tim.</p>
                 </div>
-                <button disabled class="w-full py-2 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-400 cursor-not-allowed">
-                    CSV Klasemen (Tahap 8)
-                </button>
+                <form method="GET" data-report-export-form data-report-type="standings" action="{{ route('organizer.reports.standings', '__ID__') }}" class="space-y-2"><label class="sr-only">Pilih turnamen</label><select data-report-tournament name="tournament" class="w-full rounded-lg border border-slate-300 px-2 py-2 text-xs" required><option value="">Pilih turnamen</option>@foreach ($tournaments as $tournament)<option value="{{ $tournament->id }}">{{ $tournament->title }}</option>@endforeach</select><button class="w-full rounded-xl bg-[#1769AA] py-2 text-[11px] font-bold text-white hover:bg-[#145b91]" @disabled($tournaments->isEmpty())>Unduh CSV Klasemen</button></form>
             </div>
         </div>
     </div>
+    <script>
+        document.querySelectorAll('[data-report-export-form]').forEach((form) => {
+            const select = form.querySelector('[data-report-tournament]');
+            const base = form.action.replace(/__ID__\/[^/]+\.csv$/, '');
+            form.addEventListener('submit', (event) => {
+                if (!select.value) { event.preventDefault(); return; }
+                form.action = base + encodeURIComponent(select.value) + '/' + form.dataset.reportType + '.csv';
+            });
+        });
+    </script>
 @endsection

@@ -54,7 +54,7 @@ class OrganizerTournamentStatusTest extends TestCase
         $this->actingAs($this->organizer)->put(route('organizer.tournaments.update',$this->tournament),$payload)
             ->assertSessionHasErrors('status');
 
-        $this->assertSame('open',$this->tournament->fresh()->status);
+        $this->assertSame('upcoming',$this->tournament->fresh()->status);
         $this->assertEquals($originalStart,$this->tournament->fresh()->start_date->startOfSecond());
     }
 
@@ -102,9 +102,10 @@ class OrganizerTournamentStatusTest extends TestCase
         $newStart = now()->addDays(3)->startOfSecond();
 
         $this->actingAs($this->organizer)->put(route('organizer.tournaments.update',$this->tournament),
-            $this->updatePayload($newStart->format('Y-m-d H:i:s'),'ongoing'))->assertRedirect();
+            $this->updatePayload($newStart->format('Y-m-d H:i:s'),'upcoming'))->assertRedirect();
 
-        $this->assertSame('open',$this->tournament->fresh()->status);
+        $this->assertSame('upcoming',$this->tournament->fresh()->status);
+        $this->assertSame('open',$this->tournament->fresh()->registration_status);
         $this->assertEquals($newStart,$this->tournament->fresh()->start_date->startOfSecond());
         $this->assertSame(3,$this->tournament->fresh()->remaining_slots);
         $this->assertSame('pending',$registration->fresh()->status);
@@ -123,7 +124,7 @@ class OrganizerTournamentStatusTest extends TestCase
         $this->actingAs($this->organizer)->put(route('organizer.tournaments.update',$this->tournament),
             $this->updatePayload($newStart->format('Y-m-d H:i:s'),'ongoing'))->assertSessionHasErrors('status');
 
-        $this->assertSame('open',$this->tournament->fresh()->status);
+        $this->assertSame('upcoming',$this->tournament->fresh()->status);
         $this->assertEquals($oldStart,$this->tournament->fresh()->start_date->startOfSecond());
     }
 }

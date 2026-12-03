@@ -28,18 +28,28 @@ class RegistrationWorkflow
         })->pluck('id')->each(function ($id) use (&$changed) {
             $wasChanged = DB::transaction(function () use ($id) {
                 $tournament = Tournament::whereKey($id)->lockForUpdate()->first();
-                if (! $tournament || $tournament->status === Tournament::STATUS_ONGOING || $tournament->isTerminal()) return false;
+                if (! $tournament || $tournament->isTerminal()) return false;
                 $now = now();
+                $changed = false;
 
                 if ($tournament->start_date && $now->gte($tournament->start_date)) {
-                    $tournament->status = Tournament::STATUS_ONGOING;
-                    $tournament->save();
-                    return true;
+                    if ($tournament->status !== Tournament::STATUS_ONGOING) {
+                        $tournament->status = Tournament::STATUS_ONGOING;
+                        $changed = true;
+                    }
+                    if ($tournament->registration_status === Tournament::REGISTRATION_OPEN) {
+                        $tournament->registration_status = Tournament::REGISTRATION_CLOSED;
+                        $tournament->closed_by_schedule = true;
+                        $tournament->closed_by_capacity = false;
+                        $changed = true;
+                    }
+                    if ($changed) $tournament->save();
+                    return $changed;
                 }
 
                 if ($now->lt($tournament->open_registration_at)) {
-                    if ($tournament->status === Tournament::STATUS_OPEN || $tournament->closed_by_schedule) {
-                        $tournament->status = Tournament::STATUS_CLOSED;
+                    if ($tournament->registration_status === Tournament::REGISTRATION_OPEN || $tournament->closed_by_schedule) {
+                        $tournament->registration_status = Tournament::REGISTRATION_CLOSED;
                         $tournament->closed_by_schedule = true;
                         $tournament->closed_by_capacity = false;
                         $tournament->save();
@@ -48,8 +58,8 @@ class RegistrationWorkflow
                     return false;
                 }
                 if ($now->gte($tournament->close_registration_at)) {
-                    if ($tournament->status === Tournament::STATUS_OPEN || $tournament->closed_by_capacity) {
-                        $tournament->status = Tournament::STATUS_CLOSED;
+                    if ($tournament->registration_status === Tournament::REGISTRATION_OPEN || $tournament->closed_by_capacity) {
+                        $tournament->registration_status = Tournament::REGISTRATION_CLOSED;
                         $tournament->closed_by_schedule = true;
                         $tournament->save();
                         return true;
@@ -58,10 +68,10 @@ class RegistrationWorkflow
                 }
                 if ($tournament->closed_by_schedule) {
                     if ($tournament->closed_by_capacity || $tournament->remaining_slots < 1) {
-                        $tournament->status = Tournament::STATUS_CLOSED;
+                        $tournament->registration_status = Tournament::REGISTRATION_CLOSED;
                         $tournament->closed_by_schedule = false;
                     } else {
-                        $tournament->status = Tournament::STATUS_OPEN;
+                        $tournament->registration_status = Tournament::REGISTRATION_OPEN;
                         $tournament->closed_by_schedule = false;
                     }
                     $tournament->save();
@@ -106,12 +116,12 @@ class RegistrationWorkflow
         $insideRegistrationWindow = $tournament->open_registration_at && $tournament->close_registration_at
             ? now()->gte($tournament->open_registration_at) && now()->lt($tournament->close_registration_at)
             : true;
-        if (! $insideRegistrationWindow && $tournament->status === Tournament::STATUS_OPEN && ! $tournament->closed_by_capacity) {
-            $tournament->status = Tournament::STATUS_CLOSED;
+        if (! $insideRegistrationWindow && $tournament->registration_status === Tournament::REGISTRATION_OPEN && ! $tournament->closed_by_capacity) {
+            $tournament->registration_status = Tournament::REGISTRATION_CLOSED;
             $tournament->closed_by_schedule = true;
         }
-        if ($tournament->closed_by_capacity && ! $tournament->closed_by_schedule && $tournament->status === Tournament::STATUS_CLOSED && $insideRegistrationWindow) {
-            $tournament->status = Tournament::STATUS_OPEN;
+        if ($tournament->closed_by_capacity && ! $tournament->closed_by_schedule && $tournament->status === Tournament::STATUS_UPCOMING && $tournament->registration_status === Tournament::REGISTRATION_CLOSED && $insideRegistrationWindow) {
+            $tournament->registration_status = Tournament::REGISTRATION_OPEN;
             $tournament->closed_by_capacity = false;
         }
         $tournament->save();
@@ -134,7 +144,10 @@ class RegistrationWorkflow
             }
             $withinWindow = (! $tournament->open_registration_at || $now->gte($tournament->open_registration_at))
                 && (! $tournament->close_registration_at || $now->lt($tournament->close_registration_at));
-            if ($tournament->status !== Tournament::STATUS_OPEN || $tournament->remaining_slots < 1 || ! $withinWindow) {
+            if ($tournament->status !== Tournament::STATUS_UPCOMING
+                || $tournament->registration_status !== Tournament::REGISTRATION_OPEN
+                || ($tournament->start_date && $now->gte($tournament->start_date))
+                || $tournament->remaining_slots < 1 || ! $withinWindow) {
                 throw ValidationException::withMessages(['tournament' => 'Turnamen sudah ditutup atau slot telah penuh.']);
             }
             $exists = Registration::where('tournament_id', $tournament->id)
@@ -170,7 +183,7 @@ class RegistrationWorkflow
                 }
             }
             $tournament->remaining_slots--;
-            if ($tournament->remaining_slots === 0) { $tournament->status = Tournament::STATUS_CLOSED; $tournament->closed_by_capacity = true; $tournament->closed_by_schedule = false; }
+            if ($tournament->remaining_slots === 0) { $tournament->registration_status = Tournament::REGISTRATION_CLOSED; $tournament->closed_by_capacity = true; $tournament->closed_by_schedule = false; }
             $tournament->save();
             RegistrationLog::create(['registration_id' => $registration->id, 'user_id' => $captain->id, 'new_status' => 'unpaid', 'note' => 'Pendaftaran dibuat']);
             return $registration;

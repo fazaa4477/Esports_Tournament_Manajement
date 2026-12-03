@@ -55,15 +55,14 @@ class CaptainPortalController extends Controller
     {
         $captainId = $request->user()->id;
 
-        // Get tournament IDs the captain has joined
-        $tournamentIds = Team::where('captain_id', $captainId)->pluck('tournament_id');
+        // Announcements are relevant only while the Captain has an active registration.
+        $tournamentIds = Registration::whereHas('team', fn ($query) => $query->where('captain_id', $captainId))
+            ->whereIn('status', [Registration::STATUS_UNPAID, Registration::STATUS_PENDING, Registration::STATUS_VERIFIED])
+            ->distinct()
+            ->pluck('tournament_id');
 
         $announcements = Announcement::whereNotNull('published_at')
-            ->where(function ($query) use ($tournamentIds) {
-                if ($tournamentIds->isNotEmpty()) {
-                    $query->whereIn('tournament_id', $tournamentIds);
-                }
-            })
+            ->whereIn('tournament_id', $tournamentIds)
             ->with(['tournament.game', 'organizer'])
             ->latest('published_at')
             ->get();

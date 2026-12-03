@@ -91,7 +91,8 @@ class StageThreeRegistrationTest extends TestCase
         $t=$this->tournament->fresh(); $t->update(['status'=>'closed','closed_by_capacity'=>false]);
         $reg->update(['expires_at'=>now()->subMinute()]);
         app(RegistrationWorkflow::class)->expireDue();
-        $this->assertSame('closed',$t->fresh()->status);
+        $this->assertSame('closed',$t->fresh()->registration_status);
+        $this->assertSame('upcoming',$t->fresh()->status);
     }
 
     public function test_upload_after_deadline_is_rejected(): void

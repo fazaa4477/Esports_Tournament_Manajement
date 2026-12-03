@@ -5,17 +5,15 @@
 @php
     $isBracket = $tournament->game?->scoring_type === 'bracket';
     $statusClasses = match($tournament->status) {
-        'open' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'upcoming' => 'bg-blue-50 text-blue-700 border-blue-200',
         'ongoing' => 'bg-blue-50 text-blue-700 border-blue-200',
-        'closed' => 'bg-slate-100 text-slate-700 border-slate-200',
         'finished' => 'bg-purple-50 text-purple-700 border-purple-200',
         default => 'bg-slate-100 text-slate-700 border-slate-200',
     };
 
     $statusLabel = match($tournament->status) {
-        'open' => 'Pendaftaran Dibuka',
+        'upcoming' => 'Upcoming',
         'ongoing' => 'Sedang Berlangsung',
-        'closed' => 'Pendaftaran Ditutup',
         'finished' => 'Turnamen Selesai',
         default => ucfirst($tournament->status),
     };
@@ -27,7 +25,8 @@
         'pubg-mobile' => 'images/games/pubgm.jpg',
     ];
     $gameLogo = $tournament->game ? ($gameLogos[$tournament->game->slug] ?? null) : null;
-    $registrationOpen = $tournament->status === 'open'
+    $registrationOpen = $tournament->registration_status === 'open'
+        && $tournament->status === 'upcoming'
         && $tournament->remaining_slots > 0
         && (! $tournament->open_registration_at || now()->gte($tournament->open_registration_at))
         && (! $tournament->close_registration_at || now()->lt($tournament->close_registration_at));
@@ -82,7 +81,10 @@
                     <div>
                         <div class="flex flex-wrap items-center gap-2 mb-2">
                             <span class="px-3 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider border {{ $statusClasses }} bg-white">
-                                {{ $statusLabel }}
+                                Kompetisi: {{ $statusLabel }}
+                            </span>
+                            <span class="px-3 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider border {{ $tournament->registration_status === 'open' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-100 text-slate-700' }} bg-white">
+                                Pendaftaran: {{ ucfirst($tournament->registration_status) }}
                             </span>
                             <span class="px-3 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider bg-white/10 text-white border border-white/20">
                                 {{ $isBracket ? 'Single Elimination' : 'Points Mode (Battle Royale)' }}
@@ -154,13 +156,13 @@
                                 @elseif ($tournament->remaining_slots <= 0)
                                     Slot turnamen telah penuh.
                                 @else
-                                    Turnamen ini berstatus {{ $statusLabel }}.
+                                    Status kompetisi: {{ $statusLabel }}. Pendaftaran {{ $tournament->registration_status === 'open' ? 'dibuka' : 'ditutup' }}.
                                 @endif
                             </p>
                         </div>
 
                         <div>
-                            @if ($tournament->status === 'open' && $tournament->remaining_slots > 0)
+                            @if ($registrationOpen)
                                 @auth
                                     @if (auth()->user()->isCaptain())
                                         <a href="{{ route('tournaments.register.form',$tournament->id) }}" class="inline-flex rounded-xl bg-[#1769AA] px-5 py-2.5 text-xs font-black uppercase text-white">Daftarkan Tim</a>
@@ -179,7 +181,7 @@
                                 @endauth
                             @else
                                 <span class="px-4 py-2 rounded-xl bg-white/10 border border-white/20 text-xs font-bold uppercase text-slate-300">
-                                    {{ $statusLabel }}
+                                    Kompetisi {{ $statusLabel }} · Pendaftaran {{ $tournament->registration_status === 'open' ? 'dibuka' : 'ditutup' }}
                                 </span>
                             @endif
                         </div>

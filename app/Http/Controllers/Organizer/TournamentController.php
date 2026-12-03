@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Game;
 use App\Models\Registration;
 use App\Models\Tournament;
+use App\Services\PointsScoring;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -24,32 +25,45 @@ class TournamentController extends Controller
 
     public function create(): View { return view('organizer.tournament-form', ['tournament'=>new Tournament, 'games'=>Game::orderBy('name')->get(), 'canFinish'=>false]); }
     public function show(Request $request, int $id): View { return view('organizer.tournament-show', ['tournament'=>$this->owned($request,$id)->load(['game','teams.captain','teams.players','teams.registration'])]); }
-    public function edit(Request $request, int $id): View
+    public function edit(Request $request, int $id, PointsScoring $scoring): View
     {
         $tournament = $this->owned($request, $id);
-        $canFinish = $tournament->matches()->exists()
-            && ! $tournament->matches()->where('status', '!=', \App\Models\MatchModel::STATUS_COMPLETED)->exists();
+        $tournament->load('game', 'scoringConfig');
+        $canFinish = $tournament->game?->isPoints()
+            ? $scoring->pointsTournamentCanFinish($tournament)
+            : ($tournament->matches()->exists()
+                && ! $tournament->matches()->where('status', '!=', \App\Models\MatchModel::STATUS_COMPLETED)->exists());
 
         return view('organizer.tournament-form', ['tournament'=>$tournament, 'games'=>Game::orderBy('name')->get(), 'canFinish'=>$canFinish]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, PointsScoring $scoring): RedirectResponse
     {
         $data=$this->validated($request, false);
         if ($data['status'] === Tournament::STATUS_ONGOING && now()->lt($data['start_date'])) {
             throw \Illuminate\Validation\ValidationException::withMessages(['status'=>'Status ongoing hanya dapat dipilih saat waktu mulai turnamen telah tercapai.']);
         }
+        if ($data['status'] === Tournament::STATUS_UPCOMING && now()->gte($data['start_date'])) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['status'=>'Status upcoming hanya dapat dipilih sebelum waktu mulai turnamen.']);
+        }
         if ($data['status'] === Tournament::STATUS_FINISHED) {
             throw \Illuminate\Validation\ValidationException::withMessages(['status'=>'Turnamen belum memiliki pertandingan selesai dan tidak dapat ditandai finished.']);
         }
+        unset($data['manual_close']);
         $data['organizer_id']=$request->user()->id; $data['slug']=$this->slug($data['title']);
         $data['remaining_slots']=$data['max_slots'];
-        $data['closed_by_capacity']=false; $data['closed_by_schedule']=false;
-        if ($data['status']==='open' && (now()->lt($data['open_registration_at']) || now()->gte($data['close_registration_at']))) { $data['status']='closed'; $data['closed_by_schedule']=true; }
-        unset($data['manual_close']);
+        $data['closed_by_capacity']=false;
+        $data['closed_by_schedule']=false;
+        if ($data['registration_status'] === Tournament::REGISTRATION_OPEN && now()->lt($data['open_registration_at'])) {
+            $data['registration_status']=Tournament::REGISTRATION_CLOSED;
+            $data['closed_by_schedule']=true;
+        } elseif ($data['registration_status'] === Tournament::REGISTRATION_OPEN && now()->gte($data['close_registration_at'])) {
+            $data['registration_status']=Tournament::REGISTRATION_CLOSED;
+            $data['closed_by_schedule']=true;
+        }
         $uploadedMedia = [];
         try {
-            $t = DB::transaction(function () use ($request, $data, &$uploadedMedia) {
+            $t = DB::transaction(function () use ($request, $data, &$uploadedMedia, $scoring) {
                 foreach (['poster'=>'poster_path','qris'=>'qris_path'] as $input=>$field) {
                     if (! $request->hasFile($input)) continue;
                     $disk = $input === 'poster' ? 'public' : 'local';
@@ -60,7 +74,13 @@ class TournamentController extends Controller
                 }
                 unset($data['poster'], $data['qris']);
 
-                return Tournament::create($data);
+                $tournament = Tournament::create($data);
+                $tournament->load('game');
+                if ($tournament->game?->isPoints()) {
+                    $scoring->ensureConfiguration($tournament);
+                }
+
+                return $tournament;
             });
         } catch (Throwable $exception) {
             $this->deleteUnreferencedMedia($uploadedMedia);
@@ -81,6 +101,10 @@ class TournamentController extends Controller
             [$t, $verificationReopened, $replacedMedia]=DB::transaction(function () use ($request,$id,$data,$manualClose,&$uploadedMedia) {
             $t=$this->owned($request,$id);
             $t=Tournament::whereKey($t->id)->lockForUpdate()->firstOrFail();
+            if ((int) $data['game_id'] !== (int) $t->game_id
+                && ($t->scoringConfig()->whereNotNull('locked_at')->exists() || $t->roundScores()->exists())) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['game_id'=>'Game tidak dapat diganti setelah konfigurasi scoring dikunci atau hasil ronde tersimpan.']);
+            }
             $reserved=$t->max_slots-$t->remaining_slots;
             if($data['max_slots']<$reserved) throw \Illuminate\Validation\ValidationException::withMessages(['max_slots'=>'Maksimal slot tidak boleh kurang dari slot yang sudah terisi atau dicadangkan.']);
             if ($t->status === Tournament::STATUS_FINISHED && $data['status'] !== Tournament::STATUS_FINISHED) {
@@ -88,7 +112,10 @@ class TournamentController extends Controller
             }
             if ($data['status'] === Tournament::STATUS_FINISHED && $t->status !== Tournament::STATUS_FINISHED) {
                 $matches = $t->matches()->lockForUpdate()->get(['id', 'status']);
-                if ($matches->isEmpty() || $matches->contains(fn ($match) => $match->status !== \App\Models\MatchModel::STATUS_COMPLETED)) {
+                $t->loadMissing(['game', 'scoringConfig']);
+                if ($t->game?->isPoints()) {
+                    app(PointsScoring::class)->assertPointsTournamentCanFinish($t);
+                } elseif ($matches->isEmpty() || $matches->contains(fn ($match) => $match->status !== \App\Models\MatchModel::STATUS_COMPLETED)) {
                     throw \Illuminate\Validation\ValidationException::withMessages(['status'=>'Turnamen hanya dapat ditandai finished setelah seluruh pertandingan selesai.']);
                 }
             }
@@ -100,53 +127,39 @@ class TournamentController extends Controller
                 && ! $requestedStartDate->equalTo($previousStartDate)
                 && now()->lt($requestedStartDate);
 
-            if ($data['status'] === Tournament::STATUS_ONGOING && ! $rescheduledOngoingTournament && now()->lt($requestedStartDate)) {
+            if ($data['status'] === Tournament::STATUS_ONGOING && now()->lt($requestedStartDate)) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['status'=>'Status ongoing hanya dapat dipilih saat waktu mulai turnamen telah tercapai.']);
             }
 
-            if ($data['status'] === Tournament::STATUS_OPEN && now()->greaterThanOrEqualTo($requestedStartDate)) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['start_date'=>'Turnamen yang waktu mulainya telah tercapai tidak dapat dibuka kembali tanpa menjadwalkan ulang ke waktu mendatang.']);
+            if ($data['status'] === Tournament::STATUS_UPCOMING && now()->greaterThanOrEqualTo($requestedStartDate)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['start_date'=>'Status upcoming memerlukan jadwal mulai di masa mendatang.']);
             }
 
             $data['remaining_slots']=$data['max_slots']-$reserved;
             $withinWindow=now()->gte($data['open_registration_at']) && now()->lt($data['close_registration_at']);
-            $sameClosedStatus=$t->status===Tournament::STATUS_CLOSED && $data['status']===Tournament::STATUS_CLOSED;
-            $wasManualClosed=$sameClosedStatus && ! $t->closed_by_capacity && ! $t->closed_by_schedule && ! $manualClose;
-
-            if ($rescheduledOngoingTournament) {
-                if ($manualClose || $data['status'] === Tournament::STATUS_CLOSED) {
-                    $data['status']=Tournament::STATUS_CLOSED;
-                    $data['closed_by_capacity']=false; $data['closed_by_schedule']=false;
-                } elseif (! $withinWindow) {
-                    $data['status']=Tournament::STATUS_CLOSED;
-                    $data['closed_by_capacity']=$data['remaining_slots']===0 && $t->closed_by_capacity;
-                    $data['closed_by_schedule']=true;
-                } elseif ($data['remaining_slots']===0) {
-                    $data['status']=Tournament::STATUS_CLOSED;
-                    $data['closed_by_capacity']=true; $data['closed_by_schedule']=false;
+            $registrationStatus = $data['registration_status'];
+            if ($registrationStatus === Tournament::REGISTRATION_CLOSED) {
+                if ($manualClose || $t->registration_status !== Tournament::REGISTRATION_CLOSED
+                    || (! $t->closed_by_capacity && ! $t->closed_by_schedule)) {
+                    $data['closed_by_capacity']=false;
+                    $data['closed_by_schedule']=false;
                 } else {
-                    $data['status']=Tournament::STATUS_OPEN;
-                    $data['closed_by_capacity']=false; $data['closed_by_schedule']=false;
+                    $data['closed_by_capacity']=$t->closed_by_capacity;
+                    $data['closed_by_schedule']=$t->closed_by_schedule;
                 }
-            } elseif (in_array($data['status'],[Tournament::STATUS_ONGOING,Tournament::STATUS_FINISHED],true)) {
-                $data['closed_by_capacity']=false; $data['closed_by_schedule']=false;
-            } elseif ($wasManualClosed || ($data['status']===Tournament::STATUS_CLOSED && $manualClose)) {
-                $data['status']=Tournament::STATUS_CLOSED;
-                $data['closed_by_capacity']=false; $data['closed_by_schedule']=false;
             } elseif (! $withinWindow) {
-                $data['status']=Tournament::STATUS_CLOSED;
-                $data['closed_by_capacity']=$data['remaining_slots']===0 && $t->closed_by_capacity;
+                $data['registration_status']=Tournament::REGISTRATION_CLOSED;
                 $data['closed_by_schedule']=true;
-            } elseif ($data['remaining_slots']===0) {
-                $data['status']='closed';
+            } elseif ($data['remaining_slots'] < 1) {
+                $data['registration_status']=Tournament::REGISTRATION_CLOSED;
                 $data['closed_by_capacity']=true;
-                $data['closed_by_schedule']=false;
-            } elseif ($t->closed_by_schedule || $t->closed_by_capacity || $data['status']===Tournament::STATUS_OPEN) {
-                $data['status']=Tournament::STATUS_OPEN;
-                $data['closed_by_capacity']=false; $data['closed_by_schedule']=false;
             } else {
-                $data['status']=Tournament::STATUS_CLOSED;
-                $data['closed_by_capacity']=false; $data['closed_by_schedule']=false;
+                $data['closed_by_capacity']=false;
+                $data['closed_by_schedule']=false;
+            }
+
+            if ($rescheduledOngoingTournament && $data['status'] === Tournament::STATUS_ONGOING) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['status'=>'Set kompetisi menjadi upcoming setelah jadwal dipindahkan ke waktu mendatang.']);
             }
 
             $replacedMedia = [];
@@ -163,7 +176,7 @@ class TournamentController extends Controller
             unset($data['poster'], $data['qris']);
             $t->update($data);
             $verificationReopened = $previouslyStarted
-                && $t->status === Tournament::STATUS_OPEN
+                && $t->status === Tournament::STATUS_UPCOMING
                 && $t->start_date
                 && now()->lt($t->start_date);
             return [$t, $verificationReopened, $replacedMedia];
@@ -265,6 +278,20 @@ class TournamentController extends Controller
 
     private function validated(Request $request, bool $editing): array
     {
+        if (! $request->exists('registration_status')) {
+            $legacyStatus = $request->input('status');
+            if (in_array($legacyStatus, ['open', 'closed'], true)) {
+                $request->merge(['status'=>Tournament::STATUS_UPCOMING, 'registration_status'=>$legacyStatus]);
+            } else {
+                $registrationStatus = Tournament::REGISTRATION_CLOSED;
+                if ($editing && $request->route('id')) {
+                    $registrationStatus = $this->owned($request, (int) $request->route('id'))->registration_status
+                        ?? Tournament::REGISTRATION_CLOSED;
+                }
+                $request->merge(['registration_status'=>$registrationStatus]);
+            }
+        }
+
         return $request->validate([
             'title'=>['required','string','max:255'], 'game_id'=>['required','exists:games,id'],
             'description'=>['required','string','max:10000'],'entry_fee'=>['required','numeric','min:0'], 'prize_pool'=>['required','numeric','min:0'],
@@ -272,8 +299,8 @@ class TournamentController extends Controller
             'max_substitutes_per_team'=>['required','integer','min:0','max:100'],
             'start_date'=>$editing?['required','date']:['required','date','after:now'], 'open_registration_at'=>['required','date','before:close_registration_at'],
             'close_registration_at'=>['required','date','after:open_registration_at'],
-            'manual_close'=>['sometimes','boolean'],
-            'status'=>['required',Rule::in(['open','closed','ongoing','finished'])], 'payment_notes'=>['nullable','string','max:5000'],
+            'status'=>['required',Rule::in(['upcoming','ongoing','finished'])],
+            'registration_status'=>['required',Rule::in(['open','closed'])], 'manual_close'=>['sometimes','boolean'], 'payment_notes'=>['nullable','string','max:5000'],
             'poster'=>[$editing?'nullable':'required','image','mimes:jpg,jpeg,png,webp','max:5120'],
             'qris'=>[$editing?'nullable':'required','image','mimes:jpg,jpeg,png,webp','max:5120'],
         ]);

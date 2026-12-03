@@ -5,6 +5,9 @@ use App\Http\Controllers\Captain\CaptainPortalController;
 use App\Http\Controllers\Captain\DashboardController as CaptainDashboardController;
 use App\Http\Controllers\Captain\RegistrationController as CaptainRegistrationController;
 use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardController;
+use App\Http\Controllers\Organizer\AnnouncementController;
+use App\Http\Controllers\Organizer\ReportExportController;
+use App\Http\Controllers\Organizer\PointsScoringController;
 use App\Http\Controllers\Organizer\TournamentController as OrganizerTournamentController;
 use App\Http\Controllers\Organizer\TournamentMatchController;
 use App\Http\Controllers\PublicTournamentController;
@@ -13,6 +16,8 @@ use Illuminate\Support\Facades\Route;
 
 // Public routes
 Route::get('/', [PublicTournamentController::class, 'home'])->name('home');
+Route::get('/announcements', [PublicTournamentController::class, 'announcements'])->name('announcements.index');
+Route::get('/announcements/{announcement}', [PublicTournamentController::class, 'announcement'])->name('announcements.show');
 Route::get('/tournaments', [PublicTournamentController::class, 'index'])->name('tournaments.index');
 Route::get('/tournaments/{slug}/standings', [PublicTournamentController::class, 'standings'])->name('tournaments.standings');
 Route::get('/tournaments/{slug}/bracket', [PublicTournamentController::class, 'bracket'])->name('tournaments.bracket');
@@ -67,6 +72,11 @@ Route::prefix('organizer')
         Route::get('/tournaments/{id}/edit', [OrganizerTournamentController::class, 'edit'])->name('tournaments.edit');
         Route::put('/tournaments/{id}', [OrganizerTournamentController::class, 'update'])->name('tournaments.update');
         Route::post('/tournaments/{id}/reopen', [OrganizerTournamentController::class, 'reopen'])->name('tournaments.reopen');
+        Route::get('/tournaments/{tournament}/points', [PointsScoringController::class, 'show'])->name('tournaments.points');
+        Route::put('/tournaments/{tournament}/points/configuration', [PointsScoringController::class, 'updateConfiguration'])->name('tournaments.points.configuration');
+        Route::post('/tournaments/{tournament}/points/lock', [PointsScoringController::class, 'lockConfiguration'])->name('tournaments.points.lock');
+        Route::put('/tournaments/{tournament}/points/rounds/{roundNumber}', [PointsScoringController::class, 'saveRound'])->name('tournaments.points.rounds.save');
+        Route::post('/tournaments/{tournament}/points/rounds/{roundNumber}/finalize', [PointsScoringController::class, 'finalizeRound'])->name('tournaments.points.rounds.finalize');
         Route::post('/tournaments/{tournament}/matches', [TournamentMatchController::class, 'store'])->name('tournaments.matches.store');
         Route::put('/tournaments/{tournament}/matches/{match}', [TournamentMatchController::class, 'update'])->name('tournaments.matches.update');
         Route::post('/tournaments/{tournament}/matches/{match}/complete', [TournamentMatchController::class, 'complete'])->name('tournaments.matches.complete');
@@ -81,5 +91,14 @@ Route::prefix('organizer')
         Route::get('/matches', [OrganizerDashboardController::class, 'matches'])->name('matches');
         Route::get('/standings', [OrganizerDashboardController::class, 'standings'])->name('standings');
         Route::get('/announcements', [OrganizerDashboardController::class, 'announcements'])->name('announcements');
+        Route::get('/announcements/create', [AnnouncementController::class, 'create'])->name('announcements.create');
+        Route::post('/announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
+        Route::get('/announcements/{announcement}/edit', [AnnouncementController::class, 'edit'])->name('announcements.edit');
+        Route::put('/announcements/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
+        Route::delete('/announcements/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
         Route::get('/reports', [OrganizerDashboardController::class, 'reports'])->name('reports');
+        Route::get('/reports/{tournament}/registrations.csv', [ReportExportController::class, 'registrations'])->name('reports.registrations');
+        Route::get('/reports/{tournament}/payments.csv', [ReportExportController::class, 'payments'])->name('reports.payments');
+        Route::get('/reports/{tournament}/matches.csv', [ReportExportController::class, 'matches'])->name('reports.matches');
+        Route::get('/reports/{tournament}/standings.csv', [ReportExportController::class, 'standings'])->name('reports.standings');
     });

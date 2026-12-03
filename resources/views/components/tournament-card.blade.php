@@ -2,20 +2,21 @@
 
 @php
     $statusClasses = match($tournament->status) {
-        'open' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'upcoming' => 'bg-blue-50 text-blue-700 border-blue-200',
         'ongoing' => 'bg-blue-50 text-blue-700 border-blue-200',
-        'closed' => 'bg-slate-100 text-slate-700 border-slate-200',
         'finished' => 'bg-purple-50 text-purple-700 border-purple-200',
         default => 'bg-slate-100 text-slate-700 border-slate-200',
     };
 
     $statusLabel = match($tournament->status) {
-        'open' => 'OPEN',
+        'upcoming' => 'UPCOMING',
         'ongoing' => 'ONGOING',
-        'closed' => 'CLOSED',
         'finished' => 'FINISHED',
         default => strtoupper($tournament->status),
     };
+    $registrationClasses = $tournament->registration_status === 'open'
+        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+        : 'bg-slate-100 text-slate-700 border-slate-200';
 
     $isBracket = $tournament->game?->scoring_type === 'bracket';
     $scoringBadge = $isBracket
@@ -66,7 +67,10 @@
         <!-- Status Badges Overlay (Golrox tag style) -->
         <div class="absolute bottom-3 left-3 z-20 flex items-center gap-1.5">
             <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider border {{ $statusClasses }} shadow-sm backdrop-blur-md">
-                {{ $statusLabel }}
+                Kompetisi {{ $statusLabel }}
+            </span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider border {{ $registrationClasses }} shadow-sm backdrop-blur-md">
+                Daftar {{ strtoupper($tournament->registration_status) }}
             </span>
             <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider border {{ $scoringBadge['class'] }} bg-white shadow-sm">
                 {{ $scoringBadge['label'] }}

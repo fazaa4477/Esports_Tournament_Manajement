@@ -45,13 +45,19 @@
 
                 <!-- Status filter -->
                 <div class="sm:col-span-2">
-                    <select name="status"
+                    <select name="competition_status"
                             class="w-full rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-xs text-white focus:bg-white focus:text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]">
-                        <option value="" class="text-slate-800">Semua Status</option>
-                        <option value="open" {{ request('status') === 'open' ? 'selected' : '' }} class="text-slate-800">Open</option>
-                        <option value="closed" {{ request('status') === 'closed' ? 'selected' : '' }} class="text-slate-800">Closed</option>
-                        <option value="ongoing" {{ request('status') === 'ongoing' ? 'selected' : '' }} class="text-slate-800">Ongoing</option>
-                        <option value="finished" {{ request('status') === 'finished' ? 'selected' : '' }} class="text-slate-800">Finished</option>
+                        <option value="" class="text-slate-800">Semua Status Kompetisi</option>
+                        <option value="upcoming" {{ request('competition_status') === 'upcoming' ? 'selected' : '' }} class="text-slate-800">Upcoming</option>
+                        <option value="ongoing" {{ request('competition_status') === 'ongoing' ? 'selected' : '' }} class="text-slate-800">Ongoing</option>
+                        <option value="finished" {{ request('competition_status') === 'finished' ? 'selected' : '' }} class="text-slate-800">Finished</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-2">
+                    <select name="registration_status" class="w-full rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-xs text-white focus:bg-white focus:text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#38BDF8]">
+                        <option value="" class="text-slate-800">Semua Status Pendaftaran</option>
+                        <option value="open" {{ request('registration_status') === 'open' ? 'selected' : '' }} class="text-slate-800">Open</option>
+                        <option value="closed" {{ request('registration_status') === 'closed' ? 'selected' : '' }} class="text-slate-800">Closed</option>
                     </select>
                 </div>
 
@@ -62,7 +68,7 @@
                         <i data-lucide="filter" class="w-3.5 h-3.5"></i>
                         <span>Filter</span>
                     </button>
-                    @if (request()->hasAny(['search', 'game', 'status']))
+                    @if (request()->hasAny(['search', 'game', 'competition_status', 'registration_status']))
                         <a href="{{ route('tournaments.index') }}"
                            class="rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 text-xs font-bold text-slate-300 hover:text-white flex items-center justify-center"
                            title="Reset filter">

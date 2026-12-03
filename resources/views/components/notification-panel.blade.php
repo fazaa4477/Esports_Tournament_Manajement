@@ -61,6 +61,7 @@
                             'rejected' => ['Pembayaran ditolak', 'Pembayaran'.($invoiceCode ? " {$invoiceCode}" : '')." untuk {$tournamentTitle} ditolak.", 'cancel'],
                             'expired' => ['Pembayaran kedaluwarsa', "Batas pembayaran untuk {$tournamentTitle} telah berakhir.", 'schedule'],
                             'verification_cancelled' => ['Verifikasi dibatalkan', "Verifikasi pembayaran untuk {$tournamentTitle} dibatalkan dan kembali menunggu pemeriksaan.", 'undo'],
+                            'announcement_published' => ['Pengumuman baru', ($item->data['title'] ?? 'Pengumuman baru').' · '.$tournamentTitle, 'campaign'],
                             default => [ucfirst(str_replace('_', ' ', (string) $event)), $item->data['message'] ?? "Ada pembaruan aktivitas {$tournamentTitle}.", 'notifications'],
                         };
                     @endphp

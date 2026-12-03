@@ -288,11 +288,11 @@ class StageThreeRevisionTest extends TestCase
         $registration=$this->register();
         $this->tournament->update(['close_registration_at'=>now()->subSecond()]);
         app(RegistrationWorkflow::class)->syncRegistrationWindows();
-        $this->assertSame('closed',$this->tournament->fresh()->status);
+        $this->assertSame('closed',$this->tournament->fresh()->registration_status);
         $this->assertTrue($this->tournament->fresh()->closed_by_schedule);
         $registration->update(['expires_at'=>now()->subSecond()]);
         app(RegistrationWorkflow::class)->expireDue();
-        $this->assertSame('closed',$this->tournament->fresh()->status);
+        $this->assertSame('closed',$this->tournament->fresh()->registration_status);
         $this->assertTrue($this->tournament->fresh()->closed_by_schedule);
     }
 
@@ -302,7 +302,7 @@ class StageThreeRevisionTest extends TestCase
 
         app(RegistrationWorkflow::class)->syncRegistrationWindows();
 
-        $this->assertSame('open',$this->tournament->fresh()->status);
+        $this->assertSame('upcoming',$this->tournament->fresh()->status);
     }
 
     public function test_tournament_becomes_ongoing_when_start_time_is_reached(): void
@@ -383,12 +383,12 @@ class StageThreeRevisionTest extends TestCase
         ]);
         $this->travel(1)->hours();
         app(RegistrationWorkflow::class)->syncRegistrationWindows();
-        $this->assertSame('open',$this->tournament->fresh()->status);
+        $this->assertSame('open',$this->tournament->fresh()->registration_status);
         $this->assertFalse($this->tournament->fresh()->closed_by_schedule);
 
         $this->tournament->fresh()->update(['status'=>'closed','closed_by_schedule'=>false,'closed_by_capacity'=>false]);
         app(RegistrationWorkflow::class)->syncRegistrationWindows();
-        $this->assertSame('closed',$this->tournament->fresh()->status);
+        $this->assertSame('closed',$this->tournament->fresh()->registration_status);
         $this->assertFalse($this->tournament->fresh()->closed_by_schedule);
     }
 
@@ -406,6 +406,7 @@ class StageThreeRevisionTest extends TestCase
         ]);
         $scoreCaptain=User::create(['name'=>'Scorer','email'=>'scorer-rev@example.test','password'=>'password','role'=>'captain']);
         $team=Team::create(['captain_id'=>$scoreCaptain->id,'tournament_id'=>$pointsTournament->id,'name'=>'Scoring Team','tag'=>'ST','contact_phone'=>'0800','roster'=>'Legacy']);
+        Registration::create(['team_id'=>$team->id,'tournament_id'=>$pointsTournament->id,'invoice_code'=>'POINTS-VERIFIED-001','amount_paid'=>0,'status'=>'verified','verified_at'=>now()]);
         $pointsTournament->roundScores()->create(['team_id'=>$team->id,'round_number'=>1,'placement_points'=>10,'kill_points'=>5,'total_round_points'=>15]);
         $pointsTournament->roundScores()->create(['team_id'=>$team->id,'round_number'=>2,'placement_points'=>8,'kill_points'=>7,'total_round_points'=>15]);
         $this->get(route('tournaments.show',$pointsTournament->slug))->assertOk()->assertSee('Lihat Live Standings')->assertDontSee('Informasi Kompetisi');
@@ -429,7 +430,8 @@ class StageThreeRevisionTest extends TestCase
         $created=Tournament::where('slug','scheduled-cup')->firstOrFail();
         $this->assertSame(5,$created->core_players_per_team);
         $this->assertSame(2,$created->max_substitutes_per_team);
-        $this->assertSame('closed',$created->status);
+        $this->assertSame('upcoming',$created->status);
+        $this->assertSame('closed',$created->registration_status);
         $this->assertTrue($created->closed_by_schedule);
         Storage::disk('local')->assertExists($created->qris_path);
     }
@@ -467,7 +469,7 @@ class StageThreeRevisionTest extends TestCase
         $this->assertTrue($this->tournament->fresh()->closed_by_schedule);
         $this->travel(1)->hours();
         app(RegistrationWorkflow::class)->syncRegistrationWindows();
-        $this->assertSame('open',$this->tournament->fresh()->status);
+        $this->assertSame('open',$this->tournament->fresh()->registration_status);
     }
 
     public function test_manual_close_selected_during_edit_is_not_reopened_by_returned_slot(): void
@@ -482,7 +484,7 @@ class StageThreeRevisionTest extends TestCase
         $this->actingAs($this->organizer)->put(route('organizer.tournaments.update',$this->tournament),$payload)->assertRedirect();
         $registration->update(['expires_at'=>now()->subSecond()]);
         app(RegistrationWorkflow::class)->expireDue();
-        $this->assertSame('closed',$this->tournament->fresh()->status);
+        $this->assertSame('closed',$this->tournament->fresh()->registration_status);
         $this->assertFalse($this->tournament->fresh()->closed_by_capacity);
     }
 

@@ -351,30 +351,21 @@
         </div>
     </section>
 
-    <!-- SECTION: Announcements (If available) -->
-    @if ($latestAnnouncements->isNotEmpty())
-        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="flex items-center justify-between mb-6">
-                <div>
-                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-purple-600">Informasi Resmi</span>
-                    <h2 class="text-lg sm:text-xl font-black uppercase text-[#111827]">Pengumuman Penyelenggara</h2>
-                </div>
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:gap-5 sm:px-6">
+            <div class="flex shrink-0 items-center gap-3">
+                <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-[#1769AA]"><i data-lucide="megaphone" class="h-5 w-5"></i></span>
+                <div><div class="flex items-center gap-2"><h2 class="text-sm font-black text-[#0A192F]">Pengumuman</h2><span class="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#1769AA]">{{ $publishedAnnouncementCount }}</span></div><p class="text-[11px] text-slate-500">Pengumuman aktif</p></div>
             </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                @foreach ($latestAnnouncements as $announcement)
-                    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-2">
-                        <div class="flex items-center justify-between text-[11px] text-slate-400">
-                            <span class="font-bold text-[#1769AA] truncate max-w-[160px]">
-                                {{ $announcement->tournament?->title ?? 'Turnamen' }}
-                            </span>
-                            <span>{{ $announcement->published_at ? $announcement->published_at->format('d M Y') : '' }}</span>
-                        </div>
-                        <h3 class="text-sm font-extrabold text-[#111827]">{{ $announcement->title }}</h3>
-                        <p class="text-xs text-slate-500 line-clamp-3 leading-relaxed">{{ $announcement->content }}</p>
-                    </div>
-                @endforeach
+            <div class="min-w-0 flex-1 border-t border-slate-100 pt-3 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
+                @if ($latestAnnouncements->isNotEmpty())
+                    @php($announcement = $latestAnnouncements->first())
+                    <a href="{{ route('announcements.show', $announcement) }}" class="block truncate text-sm font-extrabold text-[#1769AA] hover:underline">{{ $announcement->title }} <span class="font-medium text-slate-500">— {{ \Illuminate\Support\Str::limit($announcement->content, 110) }}</span></a>
+                @else
+                    <p class="text-sm text-slate-500">Belum ada pengumuman terbaru.</p>
+                @endif
             </div>
-        </section>
-    @endif
+            <a href="{{ route('announcements.index') }}" class="shrink-0 text-xs font-bold text-[#1769AA] hover:underline">Lihat semua <span aria-hidden="true">→</span></a>
+        </div>
+    </section>
 @endsection

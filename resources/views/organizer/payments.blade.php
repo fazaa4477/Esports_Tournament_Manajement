@@ -31,8 +31,7 @@
                                 @php
                                     $tournament = $reg->tournament;
                                     $verificationAvailable = $tournament
-                                        && ($tournament->status === \App\Models\Tournament::STATUS_OPEN
-                                            || ($tournament->status === \App\Models\Tournament::STATUS_CLOSED && $tournament->closed_by_capacity))
+                                        && $tournament->status === \App\Models\Tournament::STATUS_UPCOMING
                                         && $tournament->start_date
                                         && now()->lt($tournament->start_date);
                                     $verificationLocked = $tournament
@@ -77,7 +76,7 @@
                                                 Jadwal mulai: {{ $tournament->start_date?->format('d M Y, H:i') ?? '—' }}.
                                                 @if($tournament->status !== 'finished')<span class="mt-1 block text-amber-800">Jika jadwal tertunda, perbarui jadwal mulai lalu buka kembali turnamen. Mengubah status menjadi open saja tidak cukup jika waktu mulai masih di masa lalu.</span>@endif
                                             </p>
-                                        @elseif($tournament && $tournament->status !== \App\Models\Tournament::STATUS_OPEN && in_array($reg->status, ['pending', 'verified'], true))
+                                        @elseif($tournament && $tournament->status !== \App\Models\Tournament::STATUS_UPCOMING && in_array($reg->status, ['pending', 'verified'], true))
                                             <p class="mt-2 text-[11px] text-slate-500">Aksi verifikasi tersedia kembali setelah turnamen dibuka dan jadwal mulai masih di masa mendatang.</p>
                                         @endif
                                     </td>

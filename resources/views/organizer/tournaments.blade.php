@@ -38,8 +38,11 @@
                                     <td class="p-4 font-mono font-bold text-amber-600">Rp {{ number_format($t->prize_pool, 0, ',', '.') }}</td>
                                     <td class="p-4 font-mono text-[#111827]">{{ $t->remaining_slots }} / {{ $t->max_slots }}</td>
                                     <td class="p-4">
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase border {{ $t->status === 'open' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-200' }}">
-                                            {{ $t->status }}
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase border {{ $t->status === 'upcoming' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-slate-100 text-slate-700 border-slate-200' }}">
+                                            Kompetisi {{ $t->status }}
+                                        </span>
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase border {{ $t->registration_status === 'open' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-700 border-slate-200' }}">
+                                            Pendaftaran {{ $t->registration_status }}
                                         </span>
                                     </td>
                                     <td class="p-4 text-right">

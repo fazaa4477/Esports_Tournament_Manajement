@@ -11,10 +11,11 @@ class Tournament extends Model
 {
     use HasFactory;
 
-    public const STATUS_OPEN = 'open';
-    public const STATUS_CLOSED = 'closed';
+    public const STATUS_UPCOMING = 'upcoming';
     public const STATUS_ONGOING = 'ongoing';
     public const STATUS_FINISHED = 'finished';
+    public const REGISTRATION_OPEN = 'open';
+    public const REGISTRATION_CLOSED = 'closed';
 
     protected $fillable = [
         'organizer_id',
@@ -31,6 +32,7 @@ class Tournament extends Model
         'remaining_slots',
         'start_date',
         'status',
+        'registration_status',
         'closed_by_capacity',
         'core_players_per_team',
         'max_substitutes_per_team',
@@ -54,6 +56,22 @@ class Tournament extends Model
             'close_registration_at' => 'datetime',
             'closed_by_schedule' => 'boolean',
         ];
+    }
+
+    /**
+     * Compatibility for older internal callers that still assign the former
+     * combined values. Persist the competition as upcoming and map the value
+     * to the independent registration field.
+     */
+    public function setStatusAttribute(string $value): void
+    {
+        if ($value === 'open' || $value === 'closed') {
+            $this->attributes['status'] = self::STATUS_UPCOMING;
+            $this->attributes['registration_status'] = $value;
+            return;
+        }
+
+        $this->attributes['status'] = $value;
     }
 
     public function organizer(): BelongsTo
@@ -84,6 +102,16 @@ class Tournament extends Model
     public function roundScores(): HasMany
     {
         return $this->hasMany(RoundScore::class);
+    }
+
+    public function competitionRounds(): HasMany
+    {
+        return $this->hasMany(TournamentRound::class)->orderBy('round_number');
+    }
+
+    public function scoringConfig(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(TournamentScoringConfig::class);
     }
 
     public function announcements(): HasMany

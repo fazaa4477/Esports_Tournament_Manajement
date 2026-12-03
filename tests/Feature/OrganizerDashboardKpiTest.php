@@ -82,8 +82,8 @@ class OrganizerDashboardKpiTest extends TestCase
         $this->registration($foreign,'pending','KPI-FOREIGN-PENDING');
 
         $response = $this->actingAs($this->organizer)->get(route('organizer.dashboard'))->assertOk();
-        $this->assertKpi($response,'Pending Invoice',2);
-        $response->assertSee('KPI-OPEN-PENDING')->assertSee('KPI-CAPACITY-PENDING')->assertDontSee('KPI-FOREIGN-PENDING');
+        $this->assertKpi($response,'Pending Invoice',3);
+        $response->assertSee('KPI-OPEN-PENDING')->assertSee('KPI-CAPACITY-PENDING')->assertSee('KPI-MANUAL-PENDING')->assertDontSee('KPI-FOREIGN-PENDING');
     }
 
     public function test_other_dashboard_kpis_keep_their_defined_status_and_ownership_scopes(): void
@@ -93,6 +93,13 @@ class OrganizerDashboardKpiTest extends TestCase
         $closed = $this->tournament($this->organizer,'kpi-metrics-closed','closed',now()->addDay());
         $finished = $this->tournament($this->organizer,'kpi-metrics-finished','finished',now()->subDay());
         $foreign = $this->tournament($this->otherOrganizer,'kpi-metrics-foreign','open',now()->addDay());
+        $ongoingOpenRegistration = $this->tournament($this->organizer,'kpi-metrics-ongoing-open','ongoing',now()->subHour(),[
+            'registration_status'=>'open',
+        ]);
+        $finishedOpenRegistration = $this->tournament($this->organizer,'kpi-metrics-finished-open','finished',now()->subDay(),[
+            'registration_status'=>'open',
+        ]);
+        $foreignOngoing = $this->tournament($this->otherOrganizer,'kpi-metrics-foreign-ongoing','ongoing',now()->subHour());
 
         $this->registration($open,'verified','KPI-OWN-VERIFIED-OPEN');
         $this->registration($finished,'verified','KPI-OWN-VERIFIED-FINISHED');
@@ -100,8 +107,8 @@ class OrganizerDashboardKpiTest extends TestCase
         $this->registration($closed,'expired','KPI-OWN-EXPIRED');
 
         $response = $this->actingAs($this->organizer)->get(route('organizer.dashboard'))->assertOk();
-        $this->assertKpi($response,'Total Turnamen',4);
-        $this->assertKpi($response,'Turnamen Aktif',2);
+        $this->assertKpi($response,'Total Turnamen',6);
+        $this->assertKpi($response,'Turnamen Aktif',3);
         $this->assertKpi($response,'Pending Invoice',0);
         $this->assertKpi($response,'Tim Terverifikasi',2);
         $response->assertSee('Kpi Metrics Open')->assertSee('Kpi Metrics Ongoing')

@@ -23,20 +23,18 @@ class DashboardController extends Controller
 
         $totalTournaments = Tournament::where('organizer_id', $user->id)->count();
         $activeTournaments = Tournament::where('organizer_id', $user->id)
-            ->whereIn('status', ['open', 'ongoing'])
+            ->where(function ($query) {
+                $query->where('registration_status', Tournament::REGISTRATION_OPEN)
+                    ->orWhere('status', Tournament::STATUS_ONGOING);
+            })
+            ->where('status', '!=', Tournament::STATUS_FINISHED)
             ->count();
 
         $pendingPayments = Registration::where('status', 'pending')
             ->whereHas('tournament', function ($query) use ($user) {
                 $query->where('organizer_id', $user->id)
-                    ->where('start_date', '>', now())
-                    ->where(function ($status) {
-                        $status->where('status', Tournament::STATUS_OPEN)
-                            ->orWhere(function ($capacityClosed) {
-                                $capacityClosed->where('status', Tournament::STATUS_CLOSED)
-                                    ->where('closed_by_capacity', true);
-                            });
-                    });
+                    ->where('status', Tournament::STATUS_UPCOMING)
+                    ->where('start_date', '>', now());
             })
             ->count();
 
@@ -146,10 +144,9 @@ class DashboardController extends Controller
         );
 
         abort_unless(
-            $tournament->status === Tournament::STATUS_OPEN
-                || ($tournament->status === Tournament::STATUS_CLOSED && $tournament->closed_by_capacity),
+            $tournament->status === Tournament::STATUS_UPCOMING,
             422,
-            'Verifikasi pembayaran hanya tersedia saat turnamen dibuka atau ditutup otomatis karena slot penuh.'
+            'Verifikasi pembayaran hanya tersedia sebelum kompetisi dimulai.'
         );
     }
 
@@ -162,12 +159,32 @@ class DashboardController extends Controller
     public function matches(Request $request): View
     {
         $user = $request->user();
-        $matches = MatchModel::whereHas('tournament', fn ($q) => $q->where('organizer_id', $user->id))
-            ->with(['tournament.game', 'teamA', 'teamB', 'winner', 'teamASourceMatch', 'teamBSourceMatch'])
+        $tournaments = Tournament::where('organizer_id', $user->id)
+            ->whereHas('game', fn ($query) => $query->where('scoring_type', 'bracket'))
+            ->with('game')
             ->latest()
-            ->paginate(15);
+            ->get();
 
-        return view('organizer.matches', compact('user', 'matches'));
+        $selectedId = $request->integer('tournament_id');
+        $tournament = $selectedId
+            ? $tournaments->firstWhere('id', $selectedId)
+            : null;
+
+        if ($selectedId && ! $tournament) abort(404);
+
+        $allMatches = $tournament
+            ? $tournament->matches()
+                ->with(['teamA', 'teamB', 'winner', 'teamASourceMatch', 'teamBSourceMatch'])
+                ->orderBy('id')
+                ->get()
+                ->sortBy('match_number')
+            : collect();
+
+        $matches = $allMatches->groupBy('round_name');
+
+        $teams = $tournament?->teams()->orderBy('name')->get() ?? collect();
+
+        return view('organizer.matches', compact('user', 'tournaments', 'tournament', 'matches', 'allMatches', 'teams'));
     }
 
     public function standings(Request $request): View
